@@ -1140,18 +1140,25 @@ async function loadAdmin() {
   document.getElementById('admin-unpaid').innerHTML = d.balance.filter(r => r.balance < 0).map(r => rowB(r, 'warn', yen(-r.balance))).join('') || '<div class="empty">未払いはありません</div>';
   document.getElementById('admin-plus').innerHTML = d.balance.filter(r => r.balance > 0).map(r => rowB(r, 'info', '+' + yen(r.balance))).join('') || '<div class="empty">ありません</div>';
   document.getElementById('admin-pending').innerHTML = (d.pending || []).map(u => `<div class="row"><div class="l"><div class="t">${esc(u.name)}</div><div class="s">${fmtMD(u.date)} 登録</div></div><span class="pill">${yen(u.amount)}</span></div>`).join('') || '<div class="empty">ありません</div>';
-  unmatchedList = d.unmatched || [];
+  unmatchedList = d.unmatched || []; paypayNames = d.paypay_names || {};
   document.getElementById('admin-unmatched').innerHTML = unmatchedList.map((u, i) => `<div class="row"><div class="l"><div class="t">${esc(u.name || '（名前なし）')}</div><div class="s">${fmtMD(u.date)}${u.status === 'review' ? ' ・<span style="color:var(--warn);font-weight:600">金額要確認</span>' : ''}</div></div><span class="pill">${yen(u.amount)}</span><button class="btn sm dark" onclick="openResolve(${i})">対応</button></div>`).join('') || '<div class="empty">ありません</div>';
 }
 // ---------- 名寄せできていないPayPay入金 ----------
-let unmatchedList = [], resolving = null; // resolving: いま開いているモーダルの入金（一覧が読み直されても取り違えない）
+let unmatchedList = [], resolving = null, paypayNames = {}; // resolving: いま開いているモーダルの入金（一覧が読み直されても取り違えない）
 async function openResolve(i) {
   const u = unmatchedList[i]; if (!u) return;
   resolving = u;
   openModal(SPIN);
   if (!state.members.length) state.members = (await api('members')).members;
-  const opts = state.members.slice().sort((a, b) => (a.type === b.type ? 0 : a.type === 'member' ? -1 : 1))
-    .map(m => `<option value="${m.member_id}">${esc(m.name)}${m.type === 'guest' ? '（助っ人）' : ''}</option>`).join('');
+  // 取り違え防止: PayPay未登録のメンバーを先に、登録済みの人は表示名を添えて下に、助っ人は最後
+  const opt = m => `<option value="${m.member_id}">${esc(m.name)}${paypayNames[m.member_id] ? `（PayPay: ${esc(paypayNames[m.member_id])}）` : ''}</option>`;
+  const mem = state.members.filter(m => m.type === 'member');
+  const groups = [
+    ['PayPay未登録のメンバー', mem.filter(m => !paypayNames[m.member_id])],
+    ['PayPay登録済みのメンバー（別アカウントから払った場合など）', mem.filter(m => paypayNames[m.member_id])],
+    ['助っ人', state.members.filter(m => m.type === 'guest')],
+  ];
+  const opts = groups.filter(([, list]) => list.length).map(([label, list]) => `<optgroup label="${label}">${list.map(opt).join('')}</optgroup>`).join('');
   openModal(`<h3>PayPay入金の対応</h3>
     <div class="card" style="margin:10px 0 0;padding:12px 14px">
       <div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(u.name || '（名前なし）')}</b><b>${yen(u.amount)}</b></div>
@@ -1166,6 +1173,8 @@ async function resolveUnmatched() {
   const u = resolving, mid = document.getElementById('ru-member').value;
   if (!u) return;
   if (!mid) { toast('誰の支払いか選んでください'); return; }
+  const who = (state.members.find(m => m.member_id === mid) || {}).name || mid;
+  if (!confirm(`「${u.name || '（名前なし）'}」の ${yen(u.amount)} を、${who} さんの支払いとして反映します。よろしいですか？`)) return;
   await api('admin_resolve_unmatched', { txn: u.txn, member_id: mid });
   closeModal(); toast('反映しました'); await loadAdmin();
 }
