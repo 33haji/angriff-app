@@ -940,7 +940,7 @@ function renderPayStatus() {
 }
 // ---- LINEグループ残留確認（?survey=group で開く専用ページ。ホームは読み込まない） ----
 const SURVEY_URL = `https://liff.line.me/${LIFF_ID}?survey=group`;
-const SURVEY_LABEL = { stay: 'グループに残る', leave: 'グループを抜ける' };
+const SURVEY_LABEL = { stay: '参加したい（グループに残る）', leave: '今は難しそう（グループを抜ける）' };
 // liff.line.me から開いた最初の読み込みでは ?liff.state=%3Fsurvey%3Dgroup の形で届く
 const SURVEY_MODE = (() => { const q = new URLSearchParams(location.search); return q.get('survey') === 'group' || /survey=group/.test(q.get('liff.state') || ''); })();
 let surveyState = { pick: '', deadline: '', name: '' };
@@ -970,15 +970,16 @@ function showSurveyPage(html) {
 function renderSurveyPage(ans) {
   const { pick, deadline, name } = surveyState;
   showSurveyPage(`<div class="card" style="padding:20px 18px">
-    <h2>LINEグループに残りますか？</h2>
-    <div class="muted" style="margin-top:8px;line-height:1.7">${name ? esc(name) + 'さん、' : ''}Angriff のLINEグループを整理しています。これからもグループに残るか、抜けるかを選んでください。${deadline ? `<br><b>${fmtMD(deadline)}</b> までに回答をお願いします。回答がない場合は、グループから抜けるものとさせてください。` : ''}</div>
+    <h2>これからも Angriff に参加したいですか？</h2>
+    <div class="muted" style="margin-top:8px;line-height:1.7">${name ? esc(name) + 'さん、' : ''}今後の Angriff への参加について、気持ちを聞かせてください。すぐには来られなくても「また参加したい」と思っていれば、「参加したい」を選んでください。${deadline ? `<br><b>${fmtMD(deadline)}</b> までに回答をお願いします。回答がない場合は、いったんLINEグループから外させていただきます。` : ''}</div>
     ${ans ? `<div class="banner ok" style="margin:14px 0 0">回答済み：${esc(SURVEY_LABEL[ans.answer] || ans.answer)}（変更もできます）</div>` : ''}
     <div class="seg" id="sv-seg">
-      <button data-a="stay" class="${pick === 'stay' ? 'on-yes' : ''}" onclick="pickSurvey('stay')"><span class="mk">🏐</span><span class="lb">グループに残る</span></button>
-      <button data-a="leave" class="${pick === 'leave' ? 'on-no' : ''}" onclick="pickSurvey('leave')"><span class="mk">👋</span><span class="lb">グループを抜ける</span></button>
+      <button data-a="stay" class="${pick === 'stay' ? 'on-yes' : ''}" onclick="pickSurvey('stay')"><span class="mk">🏐</span><span class="lb">参加したい</span><span class="lb" style="font-weight:500;opacity:.8">グループに残る</span></button>
+      <button data-a="leave" class="${pick === 'leave' ? 'on-no' : ''}" onclick="pickSurvey('leave')"><span class="mk">👋</span><span class="lb">今は難しそう</span><span class="lb" style="font-weight:500;opacity:.8">グループを抜ける</span></button>
     </div>
     <label>ひとこと（任意）</label><input type="text" id="sv-comment" maxlength="200" placeholder="例: 春からまた行けそうです" value="${esc(ans ? ans.comment : '')}">
     <button class="btn" onclick="run(this, submitSurvey)">回答する</button>
+    <div class="muted" style="margin-top:12px;font-size:13px;line-height:1.6">グループを抜けたあとでも、また参加したくなったらいつでも気軽に連絡ください🏐</div>
   </div>`);
 }
 function pickSurvey(a) {
@@ -994,7 +995,7 @@ async function submitSurvey() {
   showSurveyPage(`<div class="card" style="text-align:center;padding:32px 20px">
     <div style="font-size:44px">${answer === 'stay' ? '🏐' : '👋'}</div>
     <h2 style="margin-top:8px">回答ありがとうございました</h2>
-    <div class="muted" style="margin-top:6px;line-height:1.7">回答：${esc(SURVEY_LABEL[answer])}<br>${answer === 'stay' ? 'これからもよろしくお願いします！' : '代表がグループの整理をします。また来たくなったら、いつでも声をかけてください。'}</div>
+    <div class="muted" style="margin-top:6px;line-height:1.7">回答：${esc(SURVEY_LABEL[answer])}<br>${answer === 'stay' ? 'また一緒にバレーしましょう！' : 'LINEグループからは代表が外します。<br>またバレーしたくなったら、いつでも気軽に連絡ください🏐'}</div>
     ${canClose ? '<button class="btn" onclick="liff.closeWindow()">閉じる</button>' : ''}
     <button class="btn ghost" onclick="renderSurveyPage(surveyState.ans)">回答を変える</button>
   </div>`);
