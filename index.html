@@ -290,6 +290,12 @@
         <div class="muted" style="padding:0 16px 6px">練習が終わったら出席を確定。参加費の請求と会計スプシの収入はここから自動で計算されます。</div>
         <div id="admin-practices"><div class="ph" style="min-height:100px"><span class="spin"></span></div></div>
       </div>
+      <div class="card tight admin-only hidden" id="survey-card">
+        <div class="eyebrow">LINEグループ残留確認</div>
+        <div class="muted" style="padding:0 16px 6px" id="survey-head"></div>
+        <div id="survey-list"></div>
+        <div style="padding:8px 16px 14px"><button class="btn ghost" style="margin:0" onclick="copySurveyLink()">回答リンクをコピー</button></div>
+      </div>
       <div class="card tight">
         <div class="eyebrow">グループへのお知らせ</div>
         <div class="muted" style="padding:0 16px 6px">あなたのLINEから送ります（無料枠を使いません）。未納のお知らせはグループではなく本人へのDMです。</div>
@@ -412,7 +418,7 @@ let calCursor = new Date(); calCursor.setDate(1);
 
 let liffReadyResolve; const liffReady = new Promise(r => { liffReadyResolve = r; });
 // 読み取り系（サーバーの READ_ONLY_ACTIONS と同じ）。それ以外の書き込み系は1件ずつ順番に送る
-const READ_ACTIONS = new Set(['ping', 'me', 'history', 'members', 'practice', 'admin_summary', 'admin_attendance', 'draft', 'admin_expenses', 'admin_places', 'sub_pending', 'admin_settlement']);
+const READ_ACTIONS = new Set(['ping', 'me', 'history', 'members', 'practice', 'admin_summary', 'admin_attendance', 'draft', 'admin_expenses', 'admin_places', 'sub_pending', 'admin_settlement', 'survey_get', 'admin_survey']);
 let writeChain = Promise.resolve();
 async function apiRaw(action, params) {
   await liffReady; // キャッシュ表示中に押されても、ログイン準備が終わるまで待ってから送る
@@ -538,6 +544,7 @@ async function main() {
     const q = new URLSearchParams(location.search);
     const sendKind = q.get('send');
     if (sendKind && isStaff()) { show('admin'); openSend(sendKind, { practice_id: q.get('pid') || undefined }); }
+    else if (q.get('survey') === 'group') openSurvey();
   } catch (e) {
     clearMeCache();
     state.ready = false;
@@ -928,6 +935,64 @@ function renderPayStatus() {
     `<div class="banner warn"><div class="ic">!</div><div><div class="t">未払いがあります</div><div class="s">${esc(u.map(x => x.kind === 'transfer' ? `${fmtMD(x.date)} ${x.label}` : x.kind === 'event' ? x.name : fmtMD(x.date)).join('、'))}${u.every(x => x.kind === 'transfer') ? '' : ' の分'}</div>
       <div class="s" style="margin-top:6px;opacity:1">💡 PayPayで払った分は、反映まで最大1週間ほどかかります。送金済みなら、未払いと表示されていても大丈夫です。</div></div></div>`);
 }
+// ---- LINEグループ残留確認（?survey=group で開く） ----
+const SURVEY_URL = `https://liff.line.me/${LIFF_ID}?survey=group`;
+const SURVEY_LABEL = { stay: 'グループに残る', leave: 'グループを抜ける' };
+async function openSurvey() {
+  openModal(SPIN);
+  try {
+    const d = await api('survey_get');
+    renderSurvey(d.answer, d.deadline);
+  } catch (e) { openModal(`<h3>読み込めませんでした</h3><div class="muted">${esc(e.message)}</div><button class="btn ghost" onclick="closeModal()">閉じる</button>`); }
+}
+function renderSurvey(ans, deadline) {
+  const pick = ans ? ans.answer : '';
+  openModal(`<h3>LINEグループに残りますか？</h3>
+    <div class="muted">Angriff のLINEグループを整理しています。これからもグループに残るか、抜けるかを選んでください。${deadline ? `<br><b>${fmtMD(deadline)}</b> までに回答をお願いします。` : ''}</div>
+    ${ans ? `<div class="banner ok" style="margin-top:12px">回答済み：${esc(SURVEY_LABEL[ans.answer] || ans.answer)}（変更もできます）</div>` : ''}
+    <div class="seg" id="sv-seg">
+      <button data-a="stay" class="${pick === 'stay' ? 'on-yes' : ''}" onclick="pickSurvey('stay')"><span class="mk">🏐</span><span class="lb">グループに残る</span></button>
+      <button data-a="leave" class="${pick === 'leave' ? 'on-no' : ''}" onclick="pickSurvey('leave')"><span class="mk">👋</span><span class="lb">グループを抜ける</span></button>
+    </div>
+    <label>ひとこと（任意）</label><input type="text" id="sv-comment" maxlength="200" placeholder="例: 春からまた行けそうです" value="${esc(ans ? ans.comment : '')}">
+    <button class="btn" onclick="run(this, submitSurvey)">回答する</button>
+    <button class="btn ghost" onclick="closeModal()">閉じる</button>`);
+  document.getElementById('sv-seg').dataset.pick = pick;
+}
+function pickSurvey(a) {
+  const seg = document.getElementById('sv-seg');
+  seg.dataset.pick = a;
+  seg.querySelectorAll('button').forEach(b => { b.className = b.dataset.a === a ? (a === 'stay' ? 'on-yes' : 'on-no') : ''; });
+}
+async function submitSurvey() {
+  const answer = document.getElementById('sv-seg').dataset.pick;
+  if (!answer) { toast('「残る」か「抜ける」を選んでください'); return; }
+  await api('survey_answer', { answer, comment: document.getElementById('sv-comment').value });
+  openModal(`<div style="text-align:center;padding:8px 0"><div style="font-size:40px">${answer === 'stay' ? '🏐' : '👋'}</div><h3 style="margin-top:8px">回答ありがとうございました</h3>
+    <div class="muted">${answer === 'stay' ? 'これからもよろしくお願いします！' : '代表がグループの整理をします。また来たくなったら、いつでも声をかけてください。'}</div></div>
+    <button class="btn ghost" onclick="closeModal()">閉じる</button>`);
+}
+let surveySeq = 0;
+async function loadSurveyAdmin() {
+  const seq = ++surveySeq;
+  const d = await api('admin_survey');
+  if (seq !== surveySeq) return;
+  const card = document.getElementById('survey-card');
+  const answers = d.answers || [], waiting = d.waiting || [];
+  card.classList.toggle('hidden', !d.deadline && !answers.length);
+  const stay = answers.filter(a => a.answer === 'stay'), leave = answers.filter(a => a.answer === 'leave');
+  document.getElementById('survey-head').textContent = `${d.deadline ? fmtMD(d.deadline) + ' 締切。' : ''}残る ${stay.length}人・抜ける ${leave.length}人・未回答 ${waiting.length}人`;
+  const row = (name, sub, pill) => `<div class="row"><div class="l"><div class="t">${name}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>${pill}</div>`;
+  const ansRow = a => row(esc(a.name) + (a.isNew ? ' <span class="pill amber">新規登録</span>' : ''), esc([fmtMD(a.at) + ' 回答', a.comment].filter(Boolean).join(' ・ ')),
+    a.answer === 'stay' ? '<span class="pill ok">残る</span>' : '<span class="pill warn">抜ける</span>');
+  document.getElementById('survey-list').innerHTML =
+    [...leave, ...stay].map(ansRow).join('') +
+    waiting.map(w => row(esc(w.name), w.opened ? '' : 'アプリ未使用', '<span class="pill">未回答</span>')).join('') ||
+    '<div class="empty">まだ回答はありません</div>';
+}
+function copySurveyLink() {
+  navigator.clipboard?.writeText(SURVEY_URL).then(() => toast('コピーしました')).catch(() => toast(SURVEY_URL));
+}
 function copyPayPay() {
   if (!state.paypayId) return;
   navigator.clipboard?.writeText(state.paypayId).then(() => toast('コピーしました')).catch(() => toast(state.paypayId));
@@ -1131,6 +1196,7 @@ async function loadAdmin() {
   renderAdminPractices();
   loadExpenses().catch(e => { document.getElementById('admin-expenses').innerHTML = `<div class="empty">読み込めませんでした: ${esc(e.message)}</div>`; });
   if (!state.isAdmin) return;
+  loadSurveyAdmin().catch(() => {});
   const seq = ++adminSeq;
   const d = await api('admin_summary');
   if (seq !== adminSeq) return; // 後から出した読み込みがあるので、古い結果では描き直さない
