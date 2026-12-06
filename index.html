@@ -971,7 +971,7 @@ function renderSurveyPage(ans) {
   const { pick, deadline, name } = surveyState;
   showSurveyPage(`<div class="card" style="padding:20px 18px">
     <h2>今後もAngriffの所属を継続しますか？</h2>
-    <div class="muted" style="margin-top:8px;line-height:1.7">${name ? esc(name) + 'さん、' : ''}最近なかなか会えていないので、今後も Angriff の所属を継続するかどうか教えてください🙏<br>「行きたいと思ってはいるけど予定が合わず…」「来年は行きたいと思ってる」など、少しでも参加の意思があれば、もちろん「継続する」を選んでください！${deadline ? `<br><b>${fmtMD(deadline)}</b> までに回答をお願いします。回答がない場合は、いったんLINEグループから外させてもらいます。` : ''}</div>
+    <div class="muted" style="margin-top:8px;line-height:1.7">${name ? esc(name) + 'さん、' : ''}最近なかなか会えていないので、今後も Angriff の所属を継続するかどうか質問させてください🙏<br><span style="font-size:13px">※ Angriffアプリに変えてから一度も回答していない方にお聞きしています</span><br>「行きたいと思ってはいるけど予定が合わず…」とか「来年は行きたいと思ってる」など、少しでも参加の意思がありそうだったら、もちろん「継続する」を選んでください！${deadline ? `<br><b>${fmtMD(deadline)}</b> までに回答をお願いします。回答がない場合は、いったんLINEグループから外させてもらいます。` : ''}</div>
     ${ans ? `<div class="banner ok" style="margin:14px 0 0">回答済み：${esc(SURVEY_LABEL[ans.answer] || ans.answer)}（変更もできます）</div>` : ''}
     <div class="seg" id="sv-seg">
       <button data-a="stay" class="${pick === 'stay' ? 'on-yes' : ''}" onclick="pickSurvey('stay')"><span class="mk">🏐</span><span class="lb">継続する</span><span class="lb" style="font-weight:500;opacity:.8">グループに残る</span></button>
