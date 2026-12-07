@@ -946,20 +946,49 @@ const SURVEY_MODE = (() => { const q = new URLSearchParams(location.search); ret
 let surveyState = { pick: '', deadline: '', name: '' };
 async function mainSurvey() {
   document.getElementById('avatar').classList.add('hidden');
+  // 15秒たっても表示できないときは、止まっていることが分かるように案内を出す
+  const slow = setTimeout(() => {
+    if (!document.getElementById('view-survey').classList.contains('hidden')) return;
+    surveyError('読み込みに時間がかかっています', 'timeout');
+  }, 15000);
   try {
     await liff.init({ liffId: LIFF_ID });
     if (!liff.isLoggedIn()) { liff.login(); return; }
     liffReadyResolve();
-    const d = await api('survey_get');
+    let d;
+    try { d = await api('survey_get'); }
+    catch (e) {
+      // LINEアプリの外（Safari・Chrome など）で開くと、前回のログインが期限切れのことがある → 1回だけログインし直す
+      if (e.message === 'unauthorized' && !sessionStorage.getItem('sv_relogin')) {
+        sessionStorage.setItem('sv_relogin', '1');
+        try { liff.logout(); } catch (_) {}
+        liff.login();
+        return;
+      }
+      throw e;
+    }
+    sessionStorage.removeItem('sv_relogin');
+    clearTimeout(slow);
     surveyState = { pick: d.answer ? d.answer.answer : '', deadline: d.deadline || '', name: d.name || '', ans: d.answer };
     renderSurveyPage(d.answer);
   } catch (e) {
-    const el = document.getElementById('loading');
-    el.classList.remove('page-loading', 'ph');
-    el.innerHTML = e.message === 'not_member'
-      ? `<div class="card" style="text-align:center;padding:28px 20px"><div style="font-size:40px">🏐</div><h2 style="margin-top:8px">Angriff のメンバー専用です</h2><div class="muted">サークルのLINEグループに参加している人だけ回答できます。心当たりがある場合は代表に連絡してください。</div></div>`
-      : `<div class="card" style="text-align:center;padding:28px 20px"><h2>読み込めませんでした</h2><div class="muted">${esc(e.message)}</div><button class="btn" onclick="location.reload()">もう一度読み込む</button></div>`;
+    clearTimeout(slow);
+    if (e.message === 'not_member') {
+      showSurveyPage(`<div class="card" style="text-align:center;padding:28px 20px"><div style="font-size:40px">🏐</div><h2 style="margin-top:8px">Angriff のメンバー専用です</h2><div class="muted">サークルのLINEグループに参加している人だけ回答できます。心当たりがある場合は代表に連絡してください。</div></div>`);
+      return;
+    }
+    surveyError('読み込めませんでした', e && (e.code || e.message) || String(e));
   }
+}
+/** 開けなかったときの案内。原因が分かるように、環境と内容を画面に出す（スクショを送ってもらう） */
+function surveyError(title, detail) {
+  let env = '';
+  try { env = [liff.isInClient() ? 'LINEアプリ内' : 'ブラウザ', liff.getOS(), liff.getLineVersion() || ''].filter(Boolean).join(' / '); } catch (_) { env = 'LIFF未初期化'; }
+  const inClient = (() => { try { return liff.isInClient(); } catch (_) { return false; } })();
+  showSurveyPage(`<div class="card" style="text-align:center;padding:28px 20px"><h2>${esc(title)}</h2>
+    <div class="muted" style="margin-top:8px;line-height:1.7">${inClient ? 'LINEアプリを最新版にしてから、もう一度リンクを開いてください。' : 'LINEアプリの中でリンクを開くと回答できます。LINEのトーク画面からリンクをタップしてください。'}<br>直らないときは、この画面のスクリーンショットを代表に送ってください。</div>
+    <button class="btn" onclick="location.reload()">もう一度読み込む</button>
+    <div class="muted" style="margin-top:12px;font-size:11px;word-break:break-all">${esc(detail)}<br>${esc(env)}<br>${esc(navigator.userAgent)}</div></div>`);
 }
 function showSurveyPage(html) {
   document.getElementById('loading').classList.add('hidden');
