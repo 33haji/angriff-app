@@ -65,7 +65,7 @@ const PS=Store.mode==='demo'?sessionStorage:localStorage; // デモは1ブラウ
 let pid=PS.getItem(PK), team=0, state=null, players={}, joined=false, answeredQ=-1, epoch=null;
 if(Store.mode==='demo'){const d=document.createElement('div');d.className='demo';d.textContent='デモモード';document.body.appendChild(d)}
 const show=id=>document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));
-const LET='ABCD';
+const LET='1234';
 function teamButtons(names){
   const t=$('teams'); if(t.dataset.k===names.join('|')) return; t.dataset.k=names.join('|'); t.innerHTML='';
   names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{team=i+1;[...t.children].forEach((c,k)=>c.classList.toggle('sel',k===i));chk()};t.appendChild(b)});
@@ -77,15 +77,15 @@ $('enter').onclick=async()=>{
   await Store.set('players/'+pid,{name:$('name').value.trim().slice(0,10),team,score:0,epoch:epoch||0});
 };
 function myRank(){
-  const arr=Object.entries(players).sort((a,b)=>(b[1].score||0)-(a[1].score||0));
-  const me=players[pid]; if(!me) return null;
-  return {rank:arr.filter(([,p])=>(p.score||0)>(me.score||0)).length+1,total:arr.length};
+  const me=players[pid]; if(!me) return null; const all=Object.values(players);
+  const better=p=>(p.score||0)>(me.score||0)||((p.score||0)===(me.score||0)&&(p.time||0)<(me.time||0));
+  return {rank:all.filter(better).length+1,total:all.length};
 }
 function render(){
   const me=pid&&players[pid]; joined=!!me;
   teamButtons((state&&state.teams)||['チーム1','チーム2','チーム3']);
   $('me').textContent=me?me.name:'早押し4択クイズ';
-  $('score').textContent=me?(me.score||0)+' 点':'';
+  $('score').textContent=me?(me.score||0)+' 問正解':'';
   if(!joined){show('join');return}
   const ph=state?state.phase:'lobby';
   if(ph==='question'){
@@ -96,17 +96,17 @@ function render(){
     if(c.dataset.q!==String(state.qIndex)+'-'+state.startAt){c.dataset.q=state.qIndex+'-'+state.startAt;c.innerHTML='';
       state.q.choices.forEach((t,i)=>{const b=document.createElement('button');b.className='c'+i;b.innerHTML='<b></b><span></span>';b.firstChild.textContent=LET[i];b.lastChild.textContent=t;b.onclick=()=>answer(i);c.appendChild(b)});}
     show('qv');
-  }else if(ph==='reveal'){
-    const g=me.lastQ===state.qIndex?(me.gain||0):0, ok=me.lastQ===state.qIndex&&me.correct;
+  }else if(ph==='reveal'||ph==='fastest'){
+    const ok=me.lastQ===state.qIndex&&me.correct;
     $('mark').textContent=ok?'正解！':'ざんねん'; $('mark').className='result '+(ok?'ok':'ng');
-    $('gain').textContent=ok?`+${g} 点`:(answeredQ===state.qIndex||me.lastQ===state.qIndex?'':'時間切れ');
+    $('gain').textContent=ok?`タイム ${(me.lastT/1000).toFixed(2)}秒`:(answeredQ===state.qIndex||me.lastQ===state.qIndex?'':'時間切れ');
     const r=myRank(); $('rank').textContent=r?`現在 ${r.rank}位 / ${r.total}人`:''; show('res');
   }else if(ph==='ranking'){
-    const r=myRank(); $('waitmsg').textContent=r?`現在 ${r.rank}位（${me.score||0}点）`:''; $('waitsub').textContent='次の問題をお待ちください'; show('wait');
+    const r=myRank(); $('waitmsg').textContent=r?`現在 ${r.rank}位（${me.score||0}問正解）`:''; $('waitsub').textContent='次の問題をお待ちください'; show('wait');
   }else if(ph==='final'){
     if((state.finalStep||0)<4){$('waitmsg').textContent='結果発表！';$('waitsub').textContent='前の画面を見てね';show('wait');return}
     const r=myRank(); $('mark').textContent=r?`${r.rank}位`:''; $('mark').className='result';
-    $('gain').textContent=`${me.score||0} 点`; $('rank').textContent='おつかれさまでした！'; show('res');
+    $('gain').textContent=`${me.score||0}問正解・${((me.time||0)/1000).toFixed(2)}秒`; $('rank').textContent='おつかれさまでした！'; show('res');
   }else{$('waitmsg').textContent='参加しました！';$('waitsub').textContent='前の画面を見て、始まるまでお待ちください';show('wait')}
 }
 function answer(i){
