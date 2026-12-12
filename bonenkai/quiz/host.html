@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>早押し4択クイズ（司会） | Angriff 忘年会</title>
+<link rel="stylesheet" href="common.css">
+<style>
+html,body{height:100%;background:#1c1512;overflow:hidden;user-select:none}
+#wrap{position:absolute;inset:0 0 46px 0;display:flex;align-items:center;justify-content:center}
+#stage{width:1600px;height:900px;flex:none;position:relative;overflow:hidden;background:repeating-linear-gradient(135deg,#fff1e6 0 40px,#ffe8d9 40px 80px)}
+#stage::before{content:"";position:absolute;left:0;right:0;top:0;height:18px;background:repeating-linear-gradient(90deg,#d8352a 0 60px,#fff 60px 80px,#1f8a4c 80px 140px,#fff 140px 160px)}
+.view{position:absolute;inset:18px 0 0 0;display:none;padding:36px 50px}
+.view.on{display:block}
+h1{margin:0;font-size:64px;font-weight:900}
+/* lobby */
+#lobby .top{display:flex;gap:50px;align-items:center}
+#qr{background:#fff;padding:16px;border-radius:18px;border:5px solid #2b2320}
+#lobby .how{font-size:34px;font-weight:700;line-height:1.6}
+#lobby .url{font-size:26px;color:#7a6a62;word-break:break-all}
+#cnt{font-size:40px;font-weight:900;margin:26px 0 12px}
+#chips{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tcol{background:#fff;border-radius:16px;border:4px solid #2b2320;padding:12px 16px;min-height:230px}
+.tcol h3{margin:0 0 8px;font-size:28px}
+.chip{display:inline-block;background:#ffe9a8;border-radius:99px;padding:4px 16px;margin:4px;font-size:26px;font-weight:700}
+/* question */
+#qno{font-size:34px;font-weight:800;color:#7a6a62}
+#qtext{font-size:60px;font-weight:900;line-height:1.25;height:230px;display:flex;align-items:center;margin-right:230px}
+#timer{position:absolute;right:50px;top:40px;width:190px;height:190px;border-radius:50%;background:#2b2320;color:#fff;font-size:96px;font-weight:900;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+#timer.hot{background:#d8352a}
+#opts{display:grid;grid-template-columns:1fr 1fr;gap:20px;height:420px;margin-top:10px}
+.opt{border-radius:20px;color:#fff;display:flex;align-items:center;gap:24px;padding:0 30px;font-size:46px;font-weight:900;position:relative;line-height:1.2}
+.opt b{font-size:70px;opacity:.9;width:70px;text-align:center;flex:none}
+.opt .n{position:absolute;right:20px;top:12px;font-size:34px;background:rgba(0,0,0,.35);border-radius:99px;padding:2px 18px;display:none}
+.reveal .opt{opacity:.28}.reveal .opt.ok{opacity:1;outline:10px solid #2b2320;animation:pulse .6s 2}
+.reveal .opt .n{display:block}
+.opt .n{font-style:normal}
+#timer:empty{display:none}
+@keyframes pulse{50%{transform:scale(1.04)}}
+#ansc{position:absolute;left:50px;bottom:26px;font-size:32px;font-weight:800}
+#count3{position:absolute;inset:0;background:#fff7ef;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:3}
+#count3 .a{font-size:70px;font-weight:900;color:#7a6a62}#count3 .b{font-size:300px;font-weight:900;color:#d8352a;line-height:1}
+/* ranking */
+#rows{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;gap:10px 30px;margin-top:22px}
+.row{display:flex;align-items:center;background:#fff;border:4px solid #2b2320;border-radius:14px;padding:6px 18px;font-size:34px;font-weight:800;gap:14px;height:78px}
+.row .r{width:70px;color:#d8352a}.row .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .g{font-size:26px;color:#1f8a4c;width:110px;text-align:right}.row .s{width:130px;text-align:right;font-variant-numeric:tabular-nums}
+.row .bd{font-size:20px;background:#d8352a;color:#fff;border-radius:99px;padding:2px 12px}
+.row .tm{font-size:22px;color:#7a6a62}
+/* final */
+#podium{display:flex;justify-content:center;align-items:flex-end;gap:30px;height:520px;margin-top:20px}
+.pod{width:380px;text-align:center;visibility:hidden}
+.pod.on{visibility:visible;animation:rise .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rise{from{transform:translateY(80px);opacity:0}}
+.pod .nm{font-size:54px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pod .sc{font-size:34px;font-weight:800;color:#7a6a62}
+.pod .blk{margin-top:10px;border-radius:18px 18px 0 0;color:#fff;font-size:110px;font-weight:900;display:flex;align-items:center;justify-content:center;border:5px solid #2b2320;border-bottom:0}
+.p1 .blk{height:300px;background:#e8a80c}.p2 .blk{height:220px;background:#9aa3ad}.p3 .blk{height:160px;background:#b9773c}
+#teamavg{display:flex;gap:20px;justify-content:center;margin-top:24px;visibility:hidden}
+#teamavg.on{visibility:visible}
+#teamavg div{background:#fff;border:4px solid #2b2320;border-radius:14px;padding:8px 26px;font-size:32px;font-weight:800}
+/* bar / editor */
+#bar{position:absolute;left:0;right:0;bottom:0;height:46px;background:#2b2320;display:flex;align-items:center;gap:8px;padding:0 10px;color:#bbb;font-size:13px}
+#bar button{background:#4a3d37;color:#fff;border:0;border-radius:8px;padding:7px 12px}
+#bar button.main{background:#d8352a;font-weight:800;padding:7px 22px}
+#bar .sp{flex:1}
+#editor{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;user-select:text}
+#editor.show{display:flex}
+#editor .box{background:#fff;border-radius:14px;padding:20px;width:min(92vw,820px);max-height:94vh;display:flex;flex-direction:column;gap:10px}
+#editor textarea{width:100%;height:50vh;font:15px/1.5 ui-monospace,Menlo,monospace;padding:10px}
+#editor input{font:inherit;padding:8px;width:100%}
+#editor pre{margin:0;background:#f4efe9;padding:10px;border-radius:8px;font-size:13px}
+#editor .rowb{display:flex;gap:8px;justify-content:flex-end}
+#editor button{padding:9px 16px;border-radius:8px;border:0;background:#d8352a;color:#fff;font-weight:700}
+#editor button.sub{background:#888}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <div class="view" id="lobby">
+    <div class="top">
+      <div id="qr"></div>
+      <div><h1>早押し4択クイズ</h1>
+        <div class="how">スマホでQRコードを読み取って<br>名前とチームを入れて参加！</div>
+        <div class="url" id="url"></div></div>
+    </div>
+    <div id="cnt"></div>
+    <div id="chips"></div>
+  </div>
+  <div class="view" id="question">
+    <div id="qno"></div><div id="qtext"></div><div id="timer"></div>
+    <div id="opts"></div><div id="ansc"></div>
+    <div id="count3"><div class="a"></div><div class="b"></div></div>
+  </div>
+  <div class="view" id="ranking"><h1 id="rtitle">ランキング</h1><div id="rows"></div></div>
+  <div class="view" id="final"><h1 style="text-align:center">結果発表</h1>
+    <div id="podium">
+      <div class="pod p2"><div class="nm"></div><div class="sc"></div><div class="blk">2</div></div>
+      <div class="pod p1"><div class="nm"></div><div class="sc"></div><div class="blk">1</div></div>
+      <div class="pod p3"><div class="nm"></div><div class="sc"></div><div class="blk">3</div></div>
+    </div>
+    <div id="teamavg"></div>
+  </div>
+</div></div>
+<div id="bar">
+  <button class="main" id="next">次へ（Space）</button>
+  <span id="status"></span><span class="sp"></span>
+  <button id="edit">問題・チーム名を編集</button>
+  <button id="reset">最初からやり直す</button>
+  <button id="fs">全画面</button>
+</div>
+<div id="editor"><div class="box">
+  <b>問題の編集（このPCのブラウザに保存されます）</b>
+  <pre>Q. 問題文
+* 正解の選択肢
+- 不正解の選択肢（3つ）      ← 選択肢は書いた順に A〜D で表示
+T 20                         ← 制限時間（秒）。省略すると20秒
+（問題と問題の間は空行を1行あける）</pre>
+  <textarea id="src" spellcheck="false"></textarea>
+  <label>チーム名（カンマ区切り）<input id="tn"></label>
+  <div class="rowb"><button class="sub" id="sample">サンプルに戻す</button><button class="sub" id="cancel">キャンセル</button><button id="save">保存</button></div>
+</div></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="qrcode.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script>
+const SAMPLE=`Q. 「Angriff」はドイツ語でどんな意味？
+- 仲間
+* 攻撃
+- 勝利
+- 守備
+
+Q. バレーボールが生まれた国は？
+* アメリカ
+- ブラジル
+- イタリア
+- 日本
+
+Q. 6人制バレーボール、一般男子のネットの高さは？
+- 2m24cm
+- 2m30cm
+* 2m43cm
+- 2m55cm
+T 15
+
+Q. 6人制バレーボールの第1〜4セットは、何点先取？
+- 15点
+- 21点
+- 30点
+* 25点
+T 10`;
+const QK='angriff-quiz-questions', TK='angriff-quiz-teams';
+const $=id=>document.getElementById(id), LET='ABCD';
+function parse(text){
+  return text.split(/\n\s*\n/).map(b=>{
+    const L=b.split('\n').map(s=>s.trim()).filter(Boolean); if(!L.length) return null;
+    const q={text:L.shift().replace(/^Q[.．:：]?\s*/i,''),choices:[],correct:-1,limit:20};
+    L.forEach(l=>{let m;
+      if(m=l.match(/^T\s*(\d+)/i)) q.limit=Math.max(5,+m[1]);
+      else if(m=l.match(/^([*＊\-－ー・])\s*(.+)/)){ if(/[*＊]/.test(m[1])) q.correct=q.choices.length; q.choices.push(m[2]); }});
+    return (q.choices.length>=2&&q.choices.length<=4&&q.correct>=0)?q:null;
+  }).filter(Boolean);
+}
+let questions=parse(localStorage.getItem(QK)||SAMPLE); if(!questions.length) questions=parse(SAMPLE);
+let teams=(localStorage.getItem(TK)||'チーム1,チーム2,チーム3').split(/[,、]/).map(s=>s.trim()).filter(Boolean);
+let state=null, players={}, answers={}, busy=false, loaded=false, actx;
+function beep(freqs,dur=.12){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  freqs.forEach((f,k)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;const t=actx.currentTime+k*dur;
+    g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+dur*2.2);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+dur*2.4)})}catch(e){}}
+const sorted=()=>Object.entries(players).map(([id,p])=>({id,...p})).sort((a,b)=>(b.score||0)-(a.score||0));
+function withRank(a){let r=0,prev=null;return a.map((p,i)=>{if(p.score!==prev){r=i+1;prev=p.score}return{...p,rank:r}})}
+const show=id=>document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));
+
+async function toLobby(fresh){
+  const s={phase:'lobby',teams,total:questions.length,epoch:Date.now()};
+  if(fresh){await Store.set('',{state:s})}else await Store.set('state',s);
+}
+async function startQ(i){
+  const Q=questions[i];
+  await Store.set('state',{phase:'question',qIndex:i,total:questions.length,teams,epoch:state.epoch||0,
+    q:{text:Q.text,choices:Q.choices,limit:Q.limit},startAt:Store.now()+3500});
+}
+async function reveal(){
+  if(busy||!state||state.phase!=='question') return; busy=true;
+  try{
+    const qi=state.qIndex,Q=questions[qi],ans=(await Store.get('answers/'+qi))||{};
+    const counts=Q.choices.map(()=>0),upd={},lim=Q.limit*1000;
+    for(const id in players){const a=ans[id]; if(!a) continue; counts[a.c]=(counts[a.c]||0)+1;
+      const ok=a.c===Q.correct, gain=ok?Math.round(1000-500*Math.min(a.t,lim)/lim):0;
+      upd[id+'/score']=(players[id].score||0)+gain; upd[id+'/gain']=gain; upd[id+'/correct']=ok; upd[id+'/lastQ']=qi; upd[id+'/lastT']=a.t;}
+    if(Object.keys(upd).length) await Store.update('players',upd);
+    await Store.update('state',{phase:'reveal',correct:Q.correct,counts});
+    beep([784,988,1319]);
+  }finally{busy=false}
+}
+async function next(){
+  if(!state||busy) return;
+  const ph=state.phase;
+  if(ph==='lobby'){ if(Object.keys(players).length) await startQ(0); }
+  else if(ph==='question'){ if(Store.now()>state.startAt) await reveal(); }
+  else if(ph==='reveal') await Store.update('state',{phase:'ranking'});
+  else if(ph==='ranking'){ if(state.qIndex+1<questions.length) await startQ(state.qIndex+1); else await Store.update('state',{phase:'final',finalStep:0}); }
+  else if(ph==='final'){ if((state.finalStep||0)<4){beep([523,659,784,1047],.1); await Store.update('state',{finalStep:(state.finalStep||0)+1});} }
+}
+function render(){
+  if(!state) return;
+  const ph=state.phase, n=Object.keys(players).length;
+  $('status').textContent=`${Store.mode==='demo'?'デモモード（同じブラウザ内のみ）':'オンライン'} ／ 参加 ${n}人 ／ 全${questions.length}問`;
+  if(ph==='lobby'){
+    show('lobby'); $('cnt').textContent=`参加者 ${n}人`;
+    $('chips').innerHTML='';
+    teams.forEach((t,i)=>{const c=document.createElement('div');c.className='tcol';const h=document.createElement('h3');h.className='t'+(i+1);h.textContent=t;c.appendChild(h);
+      Object.values(players).filter(p=>p.team===i+1).forEach(p=>{const s=document.createElement('span');s.className='chip';s.textContent=p.name;c.appendChild(s)});$('chips').appendChild(c)});
+    $('next').textContent='クイズ開始（Space）';
+  }else if(ph==='question'||ph==='reveal'){
+    show('question'); const Q=state.q;
+    $('qno').textContent=`第${state.qIndex+1}問 / 全${state.total}問`;
+    $('qtext').textContent=Q.text; $('qtext').style.fontSize=(Q.text.length>44?44:Q.text.length>28?52:60)+'px';
+    const o=$('opts'); o.innerHTML=''; o.className=ph==='reveal'?'reveal':'';
+    Q.choices.forEach((t,i)=>{const d=document.createElement('div');d.className='opt c'+i+(ph==='reveal'&&state.correct===i?' ok':'');
+      d.innerHTML='<b></b><span></span><i class="n"></i>';d.children[0].textContent=LET[i];d.children[1].textContent=t;
+      d.children[1].style.fontSize=(t.length>16?32:t.length>10?38:46)+'px';
+      d.children[2].textContent=((state.counts||[])[i]||0)+'人';o.appendChild(d)});
+    $('next').textContent=ph==='reveal'?'ランキングへ（Space）':'締め切って正解発表（Space）';
+  }else if(ph==='ranking'){
+    show('ranking'); const last=state.qIndex+1>=state.total;
+    $('rtitle').textContent=`第${state.qIndex+1}問までのランキング`;
+    const arr=withRank(sorted()); const fast=arr.filter(p=>p.lastQ===state.qIndex&&p.correct).sort((a,b)=>a.lastT-b.lastT)[0];
+    const R=$('rows'); R.innerHTML=''; R.style.gridTemplateRows=`repeat(${Math.max(1,Math.ceil(Math.min(arr.length,16)/2))},auto)`;
+    arr.slice(0,16).forEach(p=>{const d=document.createElement('div');d.className='row';
+      d.innerHTML='<span class="r"></span><span class="nm"></span><span class="tm"></span><span class="g"></span><span class="s"></span>';
+      d.children[0].textContent=p.rank+'位'; d.children[1].textContent=p.name;
+      if(fast&&fast.id===p.id){const b=document.createElement('span');b.className='bd';b.textContent='最速';d.insertBefore(b,d.children[2])}
+      d.querySelector('.tm').textContent=teams[p.team-1]||''; d.querySelector('.g').textContent=(p.lastQ===state.qIndex&&p.gain)?'+'+p.gain:'';
+      d.querySelector('.s').textContent=(p.score||0)+'点'; R.appendChild(d)});
+    $('next').textContent=last?'結果発表へ（Space）':'次の問題へ（Space）';
+  }else if(ph==='final'){
+    show('final'); const arr=withRank(sorted()), st=state.finalStep||0;
+    [['.p3',2,1],['.p2',1,2],['.p1',0,3]].forEach(([sel,idx,need])=>{const el=document.querySelector(sel),p=arr[idx];
+      el.querySelector('.nm').textContent=p?p.name:'—'; el.querySelector('.sc').textContent=p?`${p.score||0}点（${teams[p.team-1]||''}）`:'';
+      el.classList.toggle('on',st>=need)});
+    const ta=$('teamavg'); ta.innerHTML=''; ta.classList.toggle('on',st>=4);
+    teams.map((t,i)=>{const m=arr.filter(p=>p.team===i+1);return{t,i,avg:m.length?Math.round(m.reduce((s,p)=>s+(p.score||0),0)/m.length):0}})
+      .sort((a,b)=>b.avg-a.avg).forEach(x=>{const d=document.createElement('div');d.innerHTML='<span></span> 平均 <b></b>点';d.firstChild.className='t'+(x.i+1);d.firstChild.textContent=x.t;d.querySelector('b').textContent=x.avg;ta.appendChild(d)});
+    $('next').textContent=st<3?`${3-st}位を発表（Space）`:st<4?'チーム平均を発表（Space）':'おしまい';
+  }
+}
+let lastSec=null;
+function tick(){
+  if(state&&state.phase==='question'){
+    const now=Store.now(), pre=state.startAt-now, left=state.q.limit*1000-(now-state.startAt);
+    const c3=$('count3'); c3.style.display=pre>0?'flex':'none';
+    if(pre>0){c3.querySelector('.a').textContent=`第${state.qIndex+1}問`;const s=Math.ceil(pre/1000);c3.querySelector('.b').textContent=Math.min(3,s);if(s!==lastSec){lastSec=s;beep([660])}}
+    const sec=Math.max(0,Math.ceil(left/1000)); $('timer').textContent=Math.min(sec,state.q.limit); $('timer').classList.toggle('hot',sec<=5);
+    const a=Object.keys(answers[state.qIndex]||{}).filter(id=>players[id]).length, n=Object.keys(players).length;
+    $('ansc').textContent=`回答 ${a} / ${n}人`;
+    if(pre<=0&&(left<-800||(n>0&&a>=n))) reveal();
+  }else{$('count3').style.display='none'; if(state&&state.phase==='reveal'){$('timer').textContent='';$('ansc').textContent=''}}
+  requestAnimationFrame(tick);
+}
+Store.on('state',s=>{state=s; if(!s&&!loaded){toLobby(false)} loaded=true; if(s&&s.teams&&!localStorage.getItem(TK)) teams=s.teams; render()});
+Store.on('players',p=>{players=p||{};render()});
+Store.on('answers',a=>{answers=a||{}});
+$('next').onclick=next;
+addEventListener('keydown',e=>{if($('editor').classList.contains('show'))return; if(e.key===' '||e.key==='Enter'){e.preventDefault();next()}});
+let rz=0;$('reset').onclick=()=>{if(Date.now()-rz<3000){rz=0;$('reset').textContent='最初からやり直す';toLobby(true)}else{rz=Date.now();$('reset').textContent='もう一度押すと全員の参加と得点を消します';setTimeout(()=>{$('reset').textContent='最初からやり直す'},3000)}};
+$('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
+$('edit').onclick=()=>{$('src').value=localStorage.getItem(QK)||SAMPLE;$('tn').value=teams.join(',');$('editor').classList.add('show')};
+$('cancel').onclick=()=>$('editor').classList.remove('show');
+$('sample').onclick=()=>{$('src').value=SAMPLE};
+$('save').onclick=async()=>{const p=parse($('src').value); if(!p.length){$('save').textContent='形式エラー：問題を読めません';setTimeout(()=>$('save').textContent='保存',2500);return}
+  localStorage.setItem(QK,$('src').value); questions=p;
+  const t=$('tn').value.split(/[,、]/).map(s=>s.trim()).filter(Boolean).slice(0,4); if(t.length){teams=t;localStorage.setItem(TK,t.join(','))}
+  $('editor').classList.remove('show'); await Store.update('state',{teams,total:questions.length}); render()};
+const join=new URL('./',location.href); if(Store.room!=='angriff') join.searchParams.set('room',Store.room);
+$('url').textContent=join.href; try{const q=qrcode(0,'M');q.addData(join.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:8,margin:0});const g=$('qr').firstChild;g.setAttribute('width',300);g.setAttribute('height',300);g.style.display='block'}catch(e){$('qr').textContent='QRを表示できません'}
+function scale(){const w=$('wrap');$('stage').style.transform=`scale(${Math.min(w.clientWidth/1600,w.clientHeight/900)})`}
+addEventListener('resize',scale); scale(); tick();
+</script>
+</body>
+</html>

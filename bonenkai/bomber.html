@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>連答パネル | Angriff 忘年会</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1c1512;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;overflow:hidden;user-select:none}
+#wrap{position:absolute;inset:0 0 46px 0;display:flex;align-items:center;justify-content:center}
+#stage{width:1600px;height:900px;flex:none;transform-origin:center;position:relative;overflow:hidden;
+  background:repeating-linear-gradient(135deg,#fff1e6 0 40px,#ffe8d9 40px 80px)}
+#stage::before,#stage::after{content:"";position:absolute;left:0;right:0;height:22px;
+  background:repeating-linear-gradient(90deg,#d8352a 0 60px,#fff 60px 80px,#1f8a4c 80px 140px,#fff 140px 160px)}
+#stage::before{top:0}#stage::after{bottom:0}
+#grid{position:absolute;left:40px;right:40px;top:44px;height:660px;display:grid;gap:10px}
+.cell{position:relative;background:#fff;border:5px solid #2b2320;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:34px 14px 10px;overflow:hidden;min-width:0}
+.cell .no{position:absolute;left:10px;top:6px;width:40px;height:40px;border-radius:50%;background:#2b2320;color:#fff;font-weight:800;font-size:24px;display:flex;align-items:center;justify-content:center}
+.cell .hint{font-weight:800;color:#2b2320;line-height:1.15;text-align:center;white-space:nowrap}
+.cell .ans{font-weight:900;color:#e0261b;line-height:1.15;text-align:center;white-space:nowrap;visibility:hidden}
+.cell.nohint .hint{color:#d9cfc8}
+.cell.open{background:#fff6d6}
+.cell.open .ans{visibility:visible;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+.cell.open.nohint .hint{display:none}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+#banner{position:absolute;left:40px;right:40px;bottom:40px;height:140px;border-radius:18px;background:linear-gradient(#e8443a,#c22a20);border:5px solid #fff;box-shadow:0 0 0 5px #2b2320;color:#fff;display:flex;align-items:center;justify-content:center;padding:0 40px}
+#qtext{font-weight:900;white-space:nowrap}
+#count{position:absolute;right:24px;top:-26px;background:#1f8a4c;color:#fff;border:4px solid #fff;border-radius:999px;padding:4px 20px;font-weight:800;font-size:26px}
+#cover{position:absolute;inset:22px 0;background:#fff7ef;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;z-index:5}
+#cover .n{font-size:190px;font-weight:900;color:#d8352a;line-height:1}
+#cover .s{font-size:40px;font-weight:700;color:#7a6a62;margin-top:30px}
+#cover.hide{display:none}
+#bar{position:absolute;left:0;right:0;bottom:0;height:46px;background:#2b2320;display:flex;align-items:center;gap:8px;padding:0 10px;color:#bbb;font-size:13px}
+#bar button{background:#4a3d37;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+#bar button:hover{background:#6a5850}
+#bar .sp{flex:1}
+#editor{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;user-select:text}
+#editor.show{display:flex}
+#editor .box{background:#fff;border-radius:14px;padding:20px;width:min(92vw,820px);max-height:92vh;display:flex;flex-direction:column;gap:10px}
+#editor textarea{width:100%;height:55vh;font:15px/1.5 ui-monospace,Menlo,monospace;padding:10px}
+#editor pre{margin:0;background:#f4efe9;padding:10px;border-radius:8px;font-size:13px}
+#editor .row{display:flex;gap:8px;justify-content:flex-end}
+#editor button{padding:9px 16px;border-radius:8px;border:0;background:#d8352a;color:#fff;font-weight:700;cursor:pointer}
+#editor button.sub{background:#888}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <div id="grid"></div>
+    <div id="banner"><div id="count"></div><div id="qtext"></div></div>
+    <div id="cover"><div class="n"></div><div class="s">タップ または スペースキーで問題オープン</div></div>
+  </div>
+</div>
+<div id="bar">
+  <button id="prev">◀ 前の問題</button>
+  <button id="next">次の問題 ▶</button>
+  <span id="pos"></span>
+  <span class="sp"></span>
+  <span>パネルをタップで正解（もう一度で取消）／ A:全部開く ／ R:リセット ／ ←→:問題切替</span>
+  <button id="all">全部開く</button>
+  <button id="reset">リセット</button>
+  <button id="edit">問題を編集</button>
+  <button id="fs">全画面</button>
+</div>
+<div id="editor"><div class="box">
+  <b>問題の編集（このPCのブラウザに保存されます）</b>
+  <pre>Q. 問題文
+ヒント | 答え      ← ヒントなしの問題は「答え」だけを書く
+（問題と問題の間は空行を1行あける）</pre>
+  <textarea id="src" spellcheck="false"></textarea>
+  <div class="row"><button class="sub" id="sample">サンプルに戻す</button><button class="sub" id="cancel">キャンセル</button><button id="save">保存</button></div>
+</div></div>
+<script>
+const SAMPLE = `Q. 冬に関連する英単語、10個すべて日本語で答えよ
+snowman | 雪だるま
+scarf | マフラー
+gloves | 手袋
+icicle | つらら
+hot spring | 温泉
+reindeer | トナカイ
+fireplace | 暖炉
+tangerine | みかん
+frost | 霜
+hibernation | 冬眠
+
+Q. 次の国の首都を、10個すべて答えよ
+アメリカ | ワシントンD.C.
+オーストラリア | キャンベラ
+カナダ | オタワ
+ブラジル | ブラジリア
+トルコ | アンカラ
+エジプト | カイロ
+タイ | バンコク
+スペイン | マドリード
+ドイツ | ベルリン
+ニュージーランド | ウェリントン
+
+Q. 名前に「山」がつく都道府県を、6つすべて答えよ
+山形県
+山梨県
+富山県
+和歌山県
+岡山県
+山口県`;
+const KEY='angriff-bomber-questions';
+const $=id=>document.getElementById(id);
+function parse(text){
+  return text.split(/\n\s*\n/).map(b=>{
+    const lines=b.split('\n').map(s=>s.trim()).filter(Boolean);
+    if(!lines.length) return null;
+    const q=lines.shift().replace(/^Q[.．:：]?\s*/i,'');
+    const items=lines.map(l=>{const i=l.search(/[|｜]/);return i<0?{hint:'',ans:l}:{hint:l.slice(0,i).trim(),ans:l.slice(i+1).trim()}});
+    return items.length?{q,items}:null;
+  }).filter(Boolean);
+}
+let questions=parse(localStorage.getItem(KEY)||SAMPLE); if(!questions.length) questions=parse(SAMPLE);
+let qi=0, opened=new Set(), covered=true, actx;
+const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+function fit(el,max,min,maxW,maxH){
+  let s=max; el.style.whiteSpace='nowrap'; el.style.fontSize=s+'px';
+  while(s>min && el.scrollWidth>maxW){s-=2;el.style.fontSize=s+'px'}
+  if(el.scrollWidth>maxW){el.style.whiteSpace='normal';el.style.wordBreak='break-word';
+    while(s>18 && el.scrollHeight>maxH){s-=2;el.style.fontSize=s+'px'}}
+}
+function render(){
+  const Q=questions[qi], n=Q.items.length;
+  const cols=n<=4?2:n<=6?3:n<=12?4:5, rows=Math.ceil(n/cols);
+  const g=$('grid'); g.innerHTML='';
+  g.style.gridTemplateColumns=`repeat(${cols},1fr)`; g.style.gridTemplateRows=`repeat(${rows},1fr)`;
+  Q.items.forEach((it,i)=>{
+    const c=document.createElement('div'); c.className='cell'+(it.hint?'':' nohint')+(opened.has(i)?' open':'');
+    c.innerHTML='<div class="no"></div><div class="hint"></div><div class="ans"></div>';
+    c.querySelector('.no').textContent=i+1;
+    c.querySelector('.hint').textContent=it.hint||'？';
+    c.querySelector('.ans').textContent=it.ans;
+    c.onclick=()=>toggle(i);
+    g.appendChild(c);
+    const w=c.clientWidth-38, h=(c.clientHeight-54);
+    const big=Math.min(92,h*0.42);
+    if(it.hint){fit(c.querySelector('.hint'),big,30,w,h*0.5);fit(c.querySelector('.ans'),big,30,w,h*0.5)}
+    else{c.querySelector('.hint').style.fontSize=Math.min(120,h*0.6)+'px';fit(c.querySelector('.ans'),Math.min(110,h*0.6),30,w,h)}
+  });
+  fit($('qtext'),58,26,1420,130);
+  $('count').textContent=`${opened.size} / ${n}`;
+  $('pos').textContent=`第${qi+1}問 / 全${questions.length}問`;
+  $('cover').classList.toggle('hide',!covered);
+  $('cover').querySelector('.n').textContent=`第${qi+1}問`;
+  $('qtext').textContent=Q.q; fit($('qtext'),58,26,1420,130);
+}
+function beep(freqs,dur=.12){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,k)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;
+      const t=actx.currentTime+k*dur;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+dur*2.2);
+      o.connect(g).connect(actx.destination);o.start(t);o.stop(t+dur*2.4)})}catch(e){}
+}
+function toggle(i){ if(opened.has(i)){opened.delete(i)}else{opened.add(i);beep([988,1319])} render(); }
+function go(d){ const n=qi+d; if(n<0||n>=questions.length) return; qi=n; opened=new Set(); covered=true; render(); }
+function uncover(){ if(covered){covered=false;beep([660,880,1175],.09);render()} }
+$('cover').onclick=uncover;
+$('prev').onclick=()=>go(-1); $('next').onclick=()=>go(1);
+$('all').onclick=()=>{questions[qi].items.forEach((_,i)=>opened.add(i));render()};
+$('reset').onclick=()=>{opened=new Set();render()};
+$('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
+$('edit').onclick=()=>{$('src').value=localStorage.getItem(KEY)||SAMPLE;$('editor').classList.add('show')};
+$('cancel').onclick=()=>$('editor').classList.remove('show');
+$('sample').onclick=()=>{$('src').value=SAMPLE};
+$('save').onclick=()=>{const p=parse($('src').value); if(!p.length) return; localStorage.setItem(KEY,$('src').value); questions=p; qi=0; opened=new Set(); covered=true; $('editor').classList.remove('show'); render();};
+addEventListener('keydown',e=>{
+  if($('editor').classList.contains('show')) return;
+  if(e.key===' '){e.preventDefault();uncover()}
+  else if(e.key==='ArrowRight') go(1);
+  else if(e.key==='ArrowLeft') go(-1);
+  else if(e.key==='a'||e.key==='A') $('all').click();
+  else if(e.key==='r'||e.key==='R') $('reset').click();
+  else if(/^[0-9]$/.test(e.key)&&!covered){const i=e.key==='0'?9:+e.key-1; if(i<questions[qi].items.length) toggle(i)}
+});
+function scale(){const w=$('wrap');const s=Math.min(w.clientWidth/1600,w.clientHeight/900);$('stage').style.transform=`scale(${s})`}
+addEventListener('resize',scale); scale(); render();
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>早押し4択クイズ | Angriff 忘年会</title>
+<link rel="stylesheet" href="common.css">
+<style>
+body{display:flex;flex-direction:column;min-height:100dvh;user-select:none;-webkit-user-select:none}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#2b2320;color:#fff;font-weight:700}
+header .sc{font-variant-numeric:tabular-nums}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:16px;gap:14px;text-align:center}
+.view{display:none;flex-direction:column;gap:14px;flex:1;justify-content:center}
+.view.on{display:flex}
+h1{margin:0;font-size:26px}
+input{font:inherit;font-size:20px;padding:14px;border-radius:12px;border:3px solid #2b2320;text-align:center;width:100%}
+.teams{display:flex;gap:8px}
+.teams button{flex:1;padding:14px 0;border-radius:12px;border:3px solid #cbbfb7;background:#fff;font-weight:800;font-size:17px}
+.teams button.sel{border-color:#2b2320;background:#ffe9a8}
+.go{padding:16px;border-radius:14px;border:0;background:#d8352a;color:#fff;font-weight:900;font-size:22px}
+.go:disabled{opacity:.4}
+.big{font-size:22px;font-weight:800}
+.sub{color:#7a6a62}
+#qv{justify-content:stretch}
+#qhead{font-weight:800;font-size:18px}
+#bar{height:10px;background:#e6dbd3;border-radius:99px;overflow:hidden}
+#bar i{display:block;height:100%;background:#d8352a;width:100%}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-height:50vh}
+#choices button{border:0;border-radius:16px;color:#fff;font-weight:900;font-size:20px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;line-height:1.25}
+#choices button b{font-size:34px;opacity:.9}
+#choices button:active{filter:brightness(.85)}
+.result{font-size:64px;font-weight:900}
+.ok{color:#1f8a4c}.ng{color:#d8352a}
+.gain{font-size:34px;font-weight:900}
+.rank{font-size:22px;font-weight:800}
+</style>
+</head>
+<body>
+<header><span id="me">早押し4択クイズ</span><span class="sc" id="score"></span></header>
+<main>
+  <div class="view" id="join">
+    <h1>早押し4択クイズ</h1>
+    <div class="sub">名前とチームを入れて参加してください</div>
+    <input id="name" maxlength="10" placeholder="名前（10文字まで）" autocomplete="off">
+    <div class="teams" id="teams"></div>
+    <button class="go" id="enter" disabled>参加する</button>
+  </div>
+  <div class="view" id="wait"><div class="big" id="waitmsg">参加しました！</div><div class="sub" id="waitsub">前の画面を見て、始まるまでお待ちください</div></div>
+  <div class="view" id="qv">
+    <div id="qhead"></div>
+    <div id="bar"><i></i></div>
+    <div id="choices"></div>
+  </div>
+  <div class="view" id="res"><div class="result" id="mark"></div><div class="gain" id="gain"></div><div class="rank" id="rank"></div></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const PK='angriff-quiz-pid-'+Store.room;
+const PS=Store.mode==='demo'?sessionStorage:localStorage; // デモは1ブラウザで複数人を試せるようタブごと
+let pid=PS.getItem(PK), team=0, state=null, players={}, joined=false, answeredQ=-1, epoch=null;
+if(Store.mode==='demo'){const d=document.createElement('div');d.className='demo';d.textContent='デモモード';document.body.appendChild(d)}
+const show=id=>document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));
+const LET='ABCD';
+function teamButtons(names){
+  const t=$('teams'); if(t.dataset.k===names.join('|')) return; t.dataset.k=names.join('|'); t.innerHTML='';
+  names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{team=i+1;[...t.children].forEach((c,k)=>c.classList.toggle('sel',k===i));chk()};t.appendChild(b)});
+}
+const chk=()=>{$('enter').disabled=!($('name').value.trim()&&team)};
+$('name').oninput=chk;
+$('enter').onclick=async()=>{
+  pid=pid||('p'+Math.random().toString(36).slice(2,10)); PS.setItem(PK,pid);
+  await Store.set('players/'+pid,{name:$('name').value.trim().slice(0,10),team,score:0,epoch:epoch||0});
+};
+function myRank(){
+  const arr=Object.entries(players).sort((a,b)=>(b[1].score||0)-(a[1].score||0));
+  const me=players[pid]; if(!me) return null;
+  return {rank:arr.filter(([,p])=>(p.score||0)>(me.score||0)).length+1,total:arr.length};
+}
+function render(){
+  const me=pid&&players[pid]; joined=!!me;
+  teamButtons((state&&state.teams)||['チーム1','チーム2','チーム3']);
+  $('me').textContent=me?me.name:'早押し4択クイズ';
+  $('score').textContent=me?(me.score||0)+' 点':'';
+  if(!joined){show('join');return}
+  const ph=state?state.phase:'lobby';
+  if(ph==='question'){
+    const done=answeredQ===state.qIndex;
+    if(done){$('waitmsg').textContent='回答しました！';$('waitsub').textContent='結果発表をお待ちください';show('wait');return}
+    $('qhead').textContent=`第${state.qIndex+1}問`;
+    const c=$('choices');
+    if(c.dataset.q!==String(state.qIndex)+'-'+state.startAt){c.dataset.q=state.qIndex+'-'+state.startAt;c.innerHTML='';
+      state.q.choices.forEach((t,i)=>{const b=document.createElement('button');b.className='c'+i;b.innerHTML='<b></b><span></span>';b.firstChild.textContent=LET[i];b.lastChild.textContent=t;b.onclick=()=>answer(i);c.appendChild(b)});}
+    show('qv');
+  }else if(ph==='reveal'){
+    const g=me.lastQ===state.qIndex?(me.gain||0):0, ok=me.lastQ===state.qIndex&&me.correct;
+    $('mark').textContent=ok?'正解！':'ざんねん'; $('mark').className='result '+(ok?'ok':'ng');
+    $('gain').textContent=ok?`+${g} 点`:(answeredQ===state.qIndex||me.lastQ===state.qIndex?'':'時間切れ');
+    const r=myRank(); $('rank').textContent=r?`現在 ${r.rank}位 / ${r.total}人`:''; show('res');
+  }else if(ph==='ranking'){
+    const r=myRank(); $('waitmsg').textContent=r?`現在 ${r.rank}位（${me.score||0}点）`:''; $('waitsub').textContent='次の問題をお待ちください'; show('wait');
+  }else if(ph==='final'){
+    if((state.finalStep||0)<4){$('waitmsg').textContent='結果発表！';$('waitsub').textContent='前の画面を見てね';show('wait');return}
+    const r=myRank(); $('mark').textContent=r?`${r.rank}位`:''; $('mark').className='result';
+    $('gain').textContent=`${me.score||0} 点`; $('rank').textContent='おつかれさまでした！'; show('res');
+  }else{$('waitmsg').textContent='参加しました！';$('waitsub').textContent='前の画面を見て、始まるまでお待ちください';show('wait')}
+}
+function answer(i){
+  if(!state||state.phase!=='question'||answeredQ===state.qIndex) return;
+  const t=Store.now()-state.startAt; if(t<0||t>state.q.limit*1000+1500) return;
+  answeredQ=state.qIndex; sessionStorage.setItem('ansQ'+state.startAt,'1');
+  Store.set(`answers/${state.qIndex}/${pid}`,{c:i,t:Math.max(0,Math.round(t))}); render();
+}
+function tick(){
+  if(state&&state.phase==='question'){
+    const left=state.q.limit*1000-(Store.now()-state.startAt);
+    const waiting=Store.now()<state.startAt;
+    document.querySelector('#bar i').style.width=Math.max(0,Math.min(100,left/(state.q.limit*10)))+'%';
+    $('choices').style.visibility=waiting?'hidden':'visible';
+    if(waiting) $('qhead').textContent=`第${state.qIndex+1}問　まもなく…`; else $('qhead').textContent=`第${state.qIndex+1}問`;
+  }
+  requestAnimationFrame(tick);
+}
+Store.on('state',s=>{state=s; if(s){epoch=s.epoch||0; if(s.phase==='question'&&sessionStorage.getItem('ansQ'+s.startAt)) answeredQ=s.qIndex;} render()});
+Store.on('players',p=>{players=p||{};render()});
+tick();
+</script>
+</body>
+</html>

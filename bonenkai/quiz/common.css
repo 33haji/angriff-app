@@ -1,0 +1,6 @@
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#2b2320;background:#fff7ef}
+button{font:inherit;cursor:pointer}
+.c0{background:#e0392d}.c1{background:#2a6fdb}.c2{background:#e8a80c}.c3{background:#1f8a4c}
+.t1{color:#d8352a}.t2{color:#1f8a4c}.t3{color:#2a6fdb}
+.demo{position:fixed;left:8px;bottom:8px;background:#2b2320;color:#ffd97a;font-size:12px;padding:4px 10px;border-radius:999px;opacity:.85;z-index:50}
