@@ -38,6 +38,21 @@ h1{margin:0;font-size:64px;font-weight:900}
 .opt .n{font-style:normal}
 #timer:empty{display:none}
 @keyframes pulse{50%{transform:scale(1.04)}}
+#imgbox{display:none;position:absolute;left:50px;top:190px;width:900px;height:600px;border:5px solid #2b2320;border-radius:18px;overflow:hidden;background:#1c1512}
+#imgbox img{width:100%;height:100%;object-fit:contain;display:block;will-change:transform}
+.hasimg #imgbox{display:block}
+.hasimg #qtext{height:110px;font-size:44px!important}
+.hasimg #timer{width:130px;height:130px;font-size:64px;top:30px}
+.hasimg #opts{position:absolute;right:50px;top:190px;width:570px;height:600px;grid-template-columns:1fr;gap:14px;margin:0}
+.hasimg .opt{font-size:36px;padding:0 22px;gap:16px}.hasimg .opt b{font-size:52px;width:52px}
+.hasimg #ansc{bottom:14px}
+#imgs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+#imgs .th{position:relative;border:2px solid #ccc;border-radius:8px;padding:3px;cursor:pointer;text-align:center;max-width:110px}
+#imgs .th img{height:54px;display:block;margin:auto}
+#imgs .th span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#imgs .th u{position:absolute;right:-6px;top:-8px;background:#888;color:#fff;border-radius:50%;width:18px;height:18px;line-height:18px;text-decoration:none;font-size:12px}
+#picker{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:30;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff}
+#picker.show{display:flex}#picker img{max-width:90vw;max-height:80vh;cursor:crosshair}
 #ansc{position:absolute;left:50px;bottom:26px;font-size:32px;font-weight:800}
 #count3{position:absolute;inset:0;background:#fff7ef;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:3}
 #count3 .a{font-size:70px;font-weight:900;color:#7a6a62}#count3 .b{font-size:300px;font-weight:900;color:#d8352a;line-height:1}
@@ -67,7 +82,7 @@ h1{margin:0;font-size:64px;font-weight:900}
 #editor{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;user-select:text}
 #editor.show{display:flex}
 #editor .box{background:#fff;border-radius:14px;padding:20px;width:min(92vw,820px);max-height:94vh;display:flex;flex-direction:column;gap:10px}
-#editor textarea{width:100%;height:50vh;font:15px/1.5 ui-monospace,Menlo,monospace;padding:10px}
+#editor textarea{width:100%;height:38vh;font:15px/1.5 ui-monospace,Menlo,monospace;padding:10px}
 #editor input{font:inherit;padding:8px;width:100%}
 #editor pre{margin:0;background:#f4efe9;padding:10px;border-radius:8px;font-size:13px}
 #editor .rowb{display:flex;gap:8px;justify-content:flex-end}
@@ -89,6 +104,7 @@ h1{margin:0;font-size:64px;font-weight:900}
   </div>
   <div class="view" id="question">
     <div id="qno"></div><div id="qtext"></div><div id="timer"></div>
+    <div id="imgbox"><img id="qimg" alt=""></div>
     <div id="opts"></div><div id="ansc"></div>
     <div id="count3"><div class="a"></div><div class="b"></div></div>
   </div>
@@ -115,11 +131,16 @@ h1{margin:0;font-size:64px;font-weight:900}
 * 正解の選択肢
 - 不正解の選択肢（3つ）      ← 選択肢は書いた順に A〜D で表示
 T 20                         ← 制限時間（秒）。省略すると20秒
+IMG 画像名                   ← 画像問題。アップから少しずつ引いていきます（下の画像をクリックで挿入）
+ZOOM 50 30 8                 ← アップの中心（左から%・上から%）と最初の倍率。省略可
 （問題と問題の間は空行を1行あける）</pre>
   <textarea id="src" spellcheck="false"></textarea>
+  <div id="imgs"></div>
+  <input type="file" id="file" accept="image/*" multiple hidden>
   <label>チーム名（カンマ区切り）<input id="tn"></label>
   <div class="rowb"><button class="sub" id="sample">サンプルに戻す</button><button class="sub" id="cancel">キャンセル</button><button id="save">保存</button></div>
 </div></div>
+<div id="picker"><div>最初にアップで映したい場所をクリックしてください</div><img id="pimg" alt=""></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="qrcode.js"></script>
@@ -156,9 +177,11 @@ const $=id=>document.getElementById(id), LET='ABCD';
 function parse(text){
   return text.split(/\n\s*\n/).map(b=>{
     const L=b.split('\n').map(s=>s.trim()).filter(Boolean); if(!L.length) return null;
-    const q={text:L.shift().replace(/^Q[.．:：]?\s*/i,''),choices:[],correct:-1,limit:20};
+    const q={text:L.shift().replace(/^Q[.．:：]?\s*/i,''),choices:[],correct:-1,limit:20,img:'',zoom:[50,50,8]};
     L.forEach(l=>{let m;
-      if(m=l.match(/^T\s*(\d+)/i)) q.limit=Math.max(5,+m[1]);
+      if(m=l.match(/^T\s*(\d+)$/i)) q.limit=Math.max(5,+m[1]);
+      else if(m=l.match(/^IMG\s+(.+)/i)) q.img=m[1].trim();
+      else if(m=l.match(/^ZOOM\s+([\d.]+)[\s,]+([\d.]+)(?:[\s,]+([\d.]+))?/i)) q.zoom=[+m[1],+m[2],Math.max(1,+(m[3]||8))];
       else if(m=l.match(/^([*＊\-－ー・])\s*(.+)/)){ if(/[*＊]/.test(m[1])) q.correct=q.choices.length; q.choices.push(m[2]); }});
     return (q.choices.length>=2&&q.choices.length<=4&&q.correct>=0)?q:null;
   }).filter(Boolean);
@@ -169,6 +192,24 @@ let state=null, players={}, answers={}, busy=false, loaded=false, actx;
 function beep(freqs,dur=.12){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
   freqs.forEach((f,k)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;const t=actx.currentTime+k*dur;
     g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+dur*2.2);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+dur*2.4)})}catch(e){}}
+// 画像はこのPCのブラウザ（IndexedDB）にだけ保存し、司会画面にだけ映す
+const idb=new Promise((res,rej)=>{const r=indexedDB.open('angriff-quiz-images',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const idbDo=(mode,fn)=>idb.then(db=>new Promise((res,rej)=>{const rq=fn(db.transaction('img',mode).objectStore('img'));rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error)}));
+const urlCache={};
+async function imgURL(name){ if(/^(https?:|data:|\.|\/)/.test(name)) return name;
+  if(!urlCache[name]){const b=await idbDo('readonly',s=>s.get(name)); if(!b) return ''; urlCache[name]=URL.createObjectURL(b)} return urlCache[name]; }
+function shrink(file){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,2400/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.9)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
+async function listImgs(){
+  const keys=await idbDo('readonly',s=>s.getAllKeys()); const box=$('imgs'); box.innerHTML='';
+  const add=document.createElement('button');add.className='sub';add.textContent='＋ 画像を追加';add.onclick=()=>$('file').click();box.appendChild(add);
+  for(const k of keys){const d=document.createElement('div');d.className='th';d.title='クリックで問題に挿入';d.innerHTML='<img><span></span><u>×</u>';d.querySelector('img').src=await imgURL(k);d.querySelector('span').textContent=k;
+    d.onclick=()=>pick(k); d.querySelector('u').onclick=async e=>{e.stopPropagation();await idbDo('readwrite',s=>s.delete(k));delete urlCache[k];listImgs()}; box.appendChild(d)}
+}
+async function pick(name){ $('pimg').src=await imgURL(name); $('picker').classList.add('show');
+  $('pimg').onclick=e=>{const r=$('pimg').getBoundingClientRect();const x=Math.round((e.clientX-r.left)/r.width*100),y=Math.round((e.clientY-r.top)/r.height*100);
+    const t=$('src'),ins=`IMG ${name}\nZOOM ${x} ${y} 8\n`,pos=t.value.lastIndexOf('\n',t.selectionStart-1)+1; t.value=t.value.slice(0,pos)+ins+t.value.slice(pos); $('picker').classList.remove('show')}; }
+let shownImg=null;
+async function setImg(Q){ const key=Q&&Q.img?state.qIndex+'|'+Q.img:null; if(key===shownImg) return; shownImg=key; $('qimg').removeAttribute('src'); if(Q&&Q.img){const u=await imgURL(Q.img); if(shownImg===key&&u) $('qimg').src=u} }
 const sorted=()=>Object.entries(players).map(([id,p])=>({id,...p})).sort((a,b)=>(b.score||0)-(a.score||0));
 function withRank(a){let r=0,prev=null;return a.map((p,i)=>{if(p.score!==prev){r=i+1;prev=p.score}return{...p,rank:r}})}
 const show=id=>document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));
@@ -215,7 +256,8 @@ function render(){
       Object.values(players).filter(p=>p.team===i+1).forEach(p=>{const s=document.createElement('span');s.className='chip';s.textContent=p.name;c.appendChild(s)});$('chips').appendChild(c)});
     $('next').textContent='クイズ開始（Space）';
   }else if(ph==='question'||ph==='reveal'){
-    show('question'); const Q=state.q;
+    show('question'); const Q=state.q, LQ=questions[state.qIndex]||{};
+    $('question').classList.toggle('hasimg',!!LQ.img); setImg(LQ);
     $('qno').textContent=`第${state.qIndex+1}問 / 全${state.total}問`;
     $('qtext').textContent=Q.text; $('qtext').style.fontSize=(Q.text.length>44?44:Q.text.length>28?52:60)+'px';
     const o=$('opts'); o.innerHTML=''; o.className=ph==='reveal'?'reveal':'';
@@ -253,11 +295,13 @@ function tick(){
     const now=Store.now(), pre=state.startAt-now, left=state.q.limit*1000-(now-state.startAt);
     const c3=$('count3'); c3.style.display=pre>0?'flex':'none';
     if(pre>0){c3.querySelector('.a').textContent=`第${state.qIndex+1}問`;const s=Math.ceil(pre/1000);c3.querySelector('.b').textContent=Math.min(3,s);if(s!==lastSec){lastSec=s;beep([660])}}
+    const LQ=questions[state.qIndex]; if(LQ&&LQ.img){const p=Math.max(0,Math.min(1,(now-state.startAt)/(state.q.limit*850)));
+      $('qimg').style.transformOrigin=LQ.zoom[0]+'% '+LQ.zoom[1]+'%'; $('qimg').style.transform='scale('+Math.pow(LQ.zoom[2],1-p).toFixed(4)+')';}
     const sec=Math.max(0,Math.ceil(left/1000)); $('timer').textContent=Math.min(sec,state.q.limit); $('timer').classList.toggle('hot',sec<=5);
     const a=Object.keys(answers[state.qIndex]||{}).filter(id=>players[id]).length, n=Object.keys(players).length;
     $('ansc').textContent=`回答 ${a} / ${n}人`;
     if(pre<=0&&(left<-800||(n>0&&a>=n))) reveal();
-  }else{$('count3').style.display='none'; if(state&&state.phase==='reveal'){$('timer').textContent='';$('ansc').textContent=''}}
+  }else{$('count3').style.display='none'; if(state&&state.phase==='reveal'){$('timer').textContent='';$('ansc').textContent='';$('qimg').style.transform='scale(1)'}}
   requestAnimationFrame(tick);
 }
 Store.on('state',s=>{state=s; if(!s&&!loaded){toLobby(false)} loaded=true; if(s&&s.teams&&!localStorage.getItem(TK)) teams=s.teams; render()});
@@ -267,7 +311,9 @@ $('next').onclick=next;
 addEventListener('keydown',e=>{if($('editor').classList.contains('show'))return; if(e.key===' '||e.key==='Enter'){e.preventDefault();next()}});
 let rz=0;$('reset').onclick=()=>{if(Date.now()-rz<3000){rz=0;$('reset').textContent='最初からやり直す';toLobby(true)}else{rz=Date.now();$('reset').textContent='もう一度押すと全員の参加と得点を消します';setTimeout(()=>{$('reset').textContent='最初からやり直す'},3000)}};
 $('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
-$('edit').onclick=()=>{$('src').value=localStorage.getItem(QK)||SAMPLE;$('tn').value=teams.join(',');$('editor').classList.add('show')};
+$('edit').onclick=()=>{$('src').value=localStorage.getItem(QK)||SAMPLE;$('tn').value=teams.join(',');$('editor').classList.add('show');listImgs()};
+$('file').onchange=async()=>{for(const f of $('file').files){const b=await shrink(f);const n=f.name.replace(/\.[^.]+$/,'').replace(/\s+/g,'_');await idbDo('readwrite',s=>s.put(b,n));delete urlCache[n]}$('file').value='';listImgs()};
+$('picker').onclick=e=>{if(e.target===$('picker'))$('picker').classList.remove('show')};
 $('cancel').onclick=()=>$('editor').classList.remove('show');
 $('sample').onclick=()=>{$('src').value=SAMPLE};
 $('save').onclick=async()=>{const p=parse($('src').value); if(!p.length){$('save').textContent='形式エラー：問題を読めません';setTimeout(()=>$('save').textContent='保存',2500);return}
