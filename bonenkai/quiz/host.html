@@ -33,8 +33,22 @@ h1{margin:0;font-size:64px;font-weight:900}
 .opt{border-radius:20px;color:#fff;display:flex;align-items:center;gap:24px;padding:0 30px;font-size:46px;font-weight:900;position:relative;line-height:1.2}
 .opt b{font-size:70px;opacity:.9;width:70px;text-align:center;flex:none}
 .opt .n{position:absolute;right:20px;top:12px;font-size:34px;background:rgba(0,0,0,.35);border-radius:99px;padding:2px 18px;display:none}
-.reveal .opt{opacity:.28}.reveal .opt.ok{opacity:1;outline:10px solid #2b2320;animation:pulse .6s 2}
-.reveal .opt .n{display:block}
+.opt{overflow:hidden}
+.opt .bar{position:absolute;left:0;bottom:0;height:16px;background:rgba(255,255,255,.9);width:var(--w);display:none}
+.reveal .opt .bar{display:block;animation:grow 1.1s ease-out both}
+@keyframes grow{from{width:0}}
+.reveal .opt .n{display:block;font-size:40px;background:rgba(0,0,0,.4)}
+.reveal .opt:not(.ok){animation:dim .5s 1.9s forwards}
+@keyframes dim{to{opacity:.28}}
+.reveal .opt.ok{animation:okp .5s 1.9s 3 alternate, okf .01s 1.9s forwards}
+@keyframes okf{to{box-shadow:inset 0 0 0 10px #2b2320}}
+@keyframes okp{to{transform:scale(1.04)}}
+.opt .mk{position:absolute;right:20px;bottom:26px;background:#fff;color:#d8352a;border-radius:99px;padding:2px 22px;font-size:30px;font-style:normal;opacity:0}
+.reveal .opt.ok .mk{animation:fin .3s 1.9s forwards}
+@keyframes fin{to{opacity:1}}
+#fastest{position:absolute;left:50px;bottom:22px;font-size:34px;font-weight:900;opacity:0}
+#fastest.on{animation:fin .4s 2.4s forwards}
+.hasimg #fastest{bottom:12px}
 .opt .n{font-style:normal}
 #timer:empty{display:none}
 @keyframes pulse{50%{transform:scale(1.04)}}
@@ -57,12 +71,16 @@ h1{margin:0;font-size:64px;font-weight:900}
 #count3{position:absolute;inset:0;background:#fff7ef;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:3}
 #count3 .a{font-size:70px;font-weight:900;color:#7a6a62}#count3 .b{font-size:300px;font-weight:900;color:#d8352a;line-height:1}
 /* ranking */
-#rows{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;gap:10px 30px;margin-top:22px}
-.row{display:flex;align-items:center;background:#fff;border:4px solid #2b2320;border-radius:14px;padding:6px 18px;font-size:34px;font-weight:800;gap:14px;height:78px}
-.row .r{width:70px;color:#d8352a}.row .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rows{position:relative;margin-top:22px}
+.row{position:absolute;left:0;top:0;width:735px;transition:transform 1.1s cubic-bezier(.3,1.2,.4,1),background .4s;display:flex;align-items:center;background:#fff;border:4px solid #2b2320;border-radius:14px;padding:6px 18px;font-size:34px;font-weight:800;gap:14px;height:78px}
+.row .r{width:86px;color:#d8352a;white-space:nowrap}.row .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .g{font-size:26px;color:#1f8a4c;width:110px;text-align:right}.row .s{width:130px;text-align:right;font-variant-numeric:tabular-nums}
 .row .bd{font-size:20px;background:#d8352a;color:#fff;border-radius:99px;padding:2px 12px}
 .row .tm{font-size:22px;color:#7a6a62}
+.row .g{opacity:0;transition:opacity .4s}.row.moved .g{opacity:1}
+.row .mv{font-size:22px;width:54px;opacity:0;transition:opacity .4s}.row.moved .mv{opacity:1}
+.row .mv.up{color:#d8352a}.row .mv.dn{color:#2a6fdb}
+.row.moved.top{background:#fff3c4}
 /* final */
 #podium{display:flex;justify-content:center;align-items:flex-end;gap:30px;height:520px;margin-top:20px}
 .pod{width:380px;text-align:center;visibility:hidden}
@@ -105,7 +123,7 @@ h1{margin:0;font-size:64px;font-weight:900}
   <div class="view" id="question">
     <div id="qno"></div><div id="qtext"></div><div id="timer"></div>
     <div id="imgbox"><img id="qimg" alt=""></div>
-    <div id="opts"></div><div id="ansc"></div>
+    <div id="opts"></div><div id="ansc"></div><div id="fastest"></div>
     <div id="count3"><div class="a"></div><div class="b"></div></div>
   </div>
   <div class="view" id="ranking"><h1 id="rtitle">ランキング</h1><div id="rows"></div></div>
@@ -212,6 +230,7 @@ let shownImg=null;
 async function setImg(Q){ const key=Q&&Q.img?state.qIndex+'|'+Q.img:null; if(key===shownImg) return; shownImg=key; $('qimg').removeAttribute('src'); if(Q&&Q.img){const u=await imgURL(Q.img); if(shownImg===key&&u) $('qimg').src=u} }
 const sorted=()=>Object.entries(players).map(([id,p])=>({id,...p})).sort((a,b)=>(b.score||0)-(a.score||0));
 function withRank(a){let r=0,prev=null;return a.map((p,i)=>{if(p.score!==prev){r=i+1;prev=p.score}return{...p,rank:r}})}
+function countUp(el,from,to,suffix,ms){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms);el.textContent=Math.round(from+(to-from)*k)+suffix;if(k<1)requestAnimationFrame(f)})(t0)}
 const show=id=>document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));
 
 async function toLobby(fresh){
@@ -233,7 +252,7 @@ async function reveal(){
       upd[id+'/score']=(players[id].score||0)+gain; upd[id+'/gain']=gain; upd[id+'/correct']=ok; upd[id+'/lastQ']=qi; upd[id+'/lastT']=a.t;}
     if(Object.keys(upd).length) await Store.update('players',upd);
     await Store.update('state',{phase:'reveal',correct:Q.correct,counts});
-    beep([784,988,1319]);
+    beep([330,330,330,330,330,330],.14); setTimeout(()=>beep([784,988,1319]),1900);
   }finally{busy=false}
 }
 async function next(){
@@ -262,21 +281,43 @@ function render(){
     $('qtext').textContent=Q.text; $('qtext').style.fontSize=(Q.text.length>44?44:Q.text.length>28?52:60)+'px';
     const o=$('opts'); o.innerHTML=''; o.className=ph==='reveal'?'reveal':'';
     Q.choices.forEach((t,i)=>{const d=document.createElement('div');d.className='opt c'+i+(ph==='reveal'&&state.correct===i?' ok':'');
-      d.innerHTML='<b></b><span></span><i class="n"></i>';d.children[0].textContent=LET[i];d.children[1].textContent=t;
+      d.innerHTML='<b></b><span></span><i class="n"></i><i class="mk">正解</i><i class="bar"></i>';d.children[0].textContent=LET[i];d.children[1].textContent=t;
+      const cs=state.counts||[],mx=Math.max(1,...cs);d.style.setProperty('--w',Math.round((cs[i]||0)/mx*100)+'%');
       d.children[1].style.fontSize=(t.length>16?32:t.length>10?38:46)+'px';
-      d.children[2].textContent=((state.counts||[])[i]||0)+'人';o.appendChild(d)});
+      d.children[2].textContent=((state.counts||[])[i]||0)+'票';o.appendChild(d);
+      if(ph==='reveal') countUp(d.children[2],0,(state.counts||[])[i]||0,'票',1000)});
+    const fz=$('fastest'); fz.className='';
+    if(ph==='reveal'){const f=Object.values(players).filter(p=>p.lastQ===state.qIndex&&p.correct).sort((a,b)=>a.lastT-b.lastT)[0];
+      fz.textContent=f?`最速正解：${f.name}（${(f.lastT/1000).toFixed(2)}秒）`:'正解者なし…'; void fz.offsetWidth; fz.className='on'}
+    else fz.textContent='';
     $('next').textContent=ph==='reveal'?'ランキングへ（Space）':'締め切って正解発表（Space）';
   }else if(ph==='ranking'){
     show('ranking'); const last=state.qIndex+1>=state.total;
     $('rtitle').textContent=`第${state.qIndex+1}問までのランキング`;
-    const arr=withRank(sorted()); const fast=arr.filter(p=>p.lastQ===state.qIndex&&p.correct).sort((a,b)=>a.lastT-b.lastT)[0];
-    const R=$('rows'); R.innerHTML=''; R.style.gridTemplateRows=`repeat(${Math.max(1,Math.ceil(Math.min(arr.length,16)/2))},auto)`;
-    arr.slice(0,16).forEach(p=>{const d=document.createElement('div');d.className='row';
-      d.innerHTML='<span class="r"></span><span class="nm"></span><span class="tm"></span><span class="g"></span><span class="s"></span>';
-      d.children[0].textContent=p.rank+'位'; d.children[1].textContent=p.name;
-      if(fast&&fast.id===p.id){const b=document.createElement('span');b.className='bd';b.textContent='最速';d.insertBefore(b,d.children[2])}
-      d.querySelector('.tm').textContent=teams[p.team-1]||''; d.querySelector('.g').textContent=(p.lastQ===state.qIndex&&p.gain)?'+'+p.gain:'';
-      d.querySelector('.s').textContent=(p.score||0)+'点'; R.appendChild(d)});
+    const R=$('rows'), key=state.qIndex+':'+Object.keys(players).length;
+    if(R.dataset.k!==key){ R.dataset.k=key; R.innerHTML='';
+      const qi=state.qIndex, now=withRank(sorted());
+      const before=withRank(now.map(p=>({...p,score:(p.score||0)-(p.lastQ===qi?(p.gain||0):0)})).sort((a,b)=>b.score-a.score));
+      const fast=now.filter(p=>p.lastQ===qi&&p.correct).sort((a,b)=>a.lastT-b.lastT)[0];
+      const n=Math.min(now.length,16), per=n>8?Math.ceil(n/2):Math.max(n,1);
+      const pos=i=>`translate(${Math.floor(i/per)*765}px,${(i%per)*88}px)`;
+      R.style.height=per*88+'px';
+      const els={};
+      before.forEach((p,i)=>{ if(i>=16&&now.findIndex(x=>x.id===p.id)>=16) return;
+        const d=document.createElement('div');d.className='row';
+        d.innerHTML='<span class="r"></span><span class="mv"></span><span class="nm"></span><span class="tm"></span><span class="g"></span><span class="s"></span>';
+        d.children[0].textContent=p.rank+'位'; d.querySelector('.nm').textContent=p.name;
+        if(fast&&fast.id===p.id){const b=document.createElement('span');b.className='bd';b.textContent='最速';d.insertBefore(b,d.querySelector('.tm'))}
+        d.querySelector('.tm').textContent=teams[p.team-1]||''; d.querySelector('.s').textContent=p.score+'点';
+        d.style.transform=pos(i); if(i>=16) d.style.opacity=0; R.appendChild(d); els[p.id]={d,old:p}; });
+      setTimeout(()=>{ if(R.dataset.k!==key) return; beep([523,659,784,1047],.09);
+        now.forEach((p,i)=>{const e=els[p.id]; if(!e) return; const d=e.d;
+          d.style.transform=pos(i); d.style.opacity=i>=16?0:1; d.style.zIndex=100-i; d.classList.add('moved'); if(p.rank<=3) d.classList.add('top');
+          d.children[0].textContent=p.rank+'位';
+          const df=e.old.rank-p.rank, mv=d.querySelector('.mv'); if(qi>0&&df){mv.textContent=(df>0?'▲':'▼')+Math.abs(df);mv.className='mv '+(df>0?'up':'dn')}
+          d.querySelector('.g').textContent=(p.lastQ===qi&&p.gain)?'+'+p.gain:'';
+          countUp(d.querySelector('.s'),e.old.score,p.score||0,'点',1000); }); },1300);
+    }
     $('next').textContent=last?'結果発表へ（Space）':'次の問題へ（Space）';
   }else if(ph==='final'){
     show('final'); const arr=withRank(sorted()), st=state.finalStep||0;
