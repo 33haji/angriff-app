@@ -42,9 +42,8 @@ input{font:inherit;font-size:20px;padding:14px;border-radius:12px;border:3px sol
 <main>
   <div class="view" id="join">
     <h1>早押し4択クイズ</h1>
-    <div class="sub">名前とチームを入れて参加してください</div>
+    <div class="sub">名前を入れて参加してください</div>
     <input id="name" maxlength="10" placeholder="名前（10文字まで）" autocomplete="off">
-    <div class="teams" id="teams"></div>
     <button class="go" id="enter" disabled>参加する</button>
   </div>
   <div class="view" id="wait"><div class="big" id="waitmsg">参加しました！</div><div class="sub" id="waitsub">前の画面を見て、始まるまでお待ちください</div></div>
@@ -71,7 +70,7 @@ function teamButtons(names){
   const t=$('teams'); if(t.dataset.k===names.join('|')) return; t.dataset.k=names.join('|'); t.innerHTML='';
   names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{team=i+1;[...t.children].forEach((c,k)=>c.classList.toggle('sel',k===i));chk()};t.appendChild(b)});
 }
-const chk=()=>{$('enter').disabled=!($('name').value.trim()&&team)};
+const chk=()=>{$('enter').disabled=!$('name').value.trim()};
 $('name').oninput=chk;
 $('enter').onclick=async()=>{
   pid=pid||('p'+Math.random().toString(36).slice(2,10)); PS.setItem(PK,pid);
@@ -84,7 +83,6 @@ function myRank(){
 }
 function render(){
   const me=pid&&players[pid]; joined=!!me;
-  teamButtons((state&&state.teams)||['チーム1','チーム2','チーム3']);
   $('me').textContent=me?me.name:'早押し4択クイズ';
   $('score').textContent=me?(me.score||0)+' 問正解':'';
   if(!joined){show('join');return}
