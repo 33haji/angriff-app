@@ -62,7 +62,7 @@ h1{margin:0;font-size:64px;font-weight:900}
 .vt .col{display:flex;flex-direction:column;align-items:center}
 .vt i{font-style:normal;width:1em;height:1.06em;line-height:1.06em;text-align:center;display:block;white-space:nowrap}
 .vt i.lat{position:relative}.vt i.lat b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);white-space:nowrap;font-weight:inherit}
-.vt i.rot{transform:rotate(90deg)}.vt i.pun{transform:translate(.55em,-.5em)}.vt i.sm{transform:translate(.12em,-.1em)}.vt i.an{font-size:.62em;width:1.61em;height:1.71em;line-height:1.71em;letter-spacing:-.02em}
+.vt i.rot{transform:rotate(90deg)}.vt i.pun{transform:translate(.55em,-.5em)}.vt i.sm{transform:translate(.12em,-.1em)}.vt i.an{font-size:.62em;width:1.61em;height:1.71em;line-height:1.71em;letter-spacing:-.02em}.vt i.an4{font-size:.5em;width:2em;height:2.12em;line-height:2.12em;letter-spacing:-.04em}
 #ansc{font-size:24px;font-weight:800;color:#7a6a62;flex:none}
 #timer{flex:none;width:150px;height:150px;border-radius:50%;background:#d8352a;border:8px solid #2b2320;color:#fff;font-size:84px;font-weight:900;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;margin-top:6px}
 #telop{position:absolute;left:20px;right:20px;bottom:14px;z-index:5;opacity:0;pointer-events:none}
@@ -393,8 +393,8 @@ function vtext(el,text,max,min){
   const src=[...String(text)];
   for(let i=0;i<src.length;i++){const ch=src[i];
     if(/\s/.test(ch)){cells.push({t:'',sp:1});continue}
-    if(/[0-9A-Za-z.%]/.test(ch)){let run=ch;while(i+1<src.length&&/[0-9A-Za-z.%]/.test(src[i+1])&&run.length<3)run+=src[++i];
-      if(run.length>1&&/^[0-9.%]+$/.test(run)){cells.push({t:run,an:1});continue}
+    if(/[0-9A-Za-z.%]/.test(ch)){let run=ch;while(i+1<src.length&&/[0-9A-Za-z.%]/.test(src[i+1])&&(run.length<3||(/^[0-9]+$/.test(run)&&/[0-9]/.test(src[i+1])&&run.length<4)))run+=src[++i];
+      if(run.length>1&&/^[0-9.%]+$/.test(run)){cells.push({t:run,an:run.length>3?2:1});continue}
       if(/^[A-Za-z]+$/.test(ch)){while(i+1<src.length&&/[A-Za-z0-9]/.test(src[i+1]))run+=src[++i]; if(run.length>1){cells.push({t:run,lat:1,u:run.length*0.62+0.2});continue}}
       [...run].forEach(c=>cells.push({t:c}));continue}
     cells.push({t:ch,rot:/[ー―—〜～…‥（）()「」『』【】〈〉《》＝=\-－:：]/.test(ch),pun:/[、。，．]/.test(ch),sm:/[ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ]/.test(ch)});}
@@ -409,7 +409,7 @@ function vtext(el,text,max,min){
     const tall=Math.max(...cols.map(U));
     if(cols.length*fs*1.16<=W && tall*fs*1.06<=H+fs*0.3) break; }
   el.style.fontSize=fs+'px'; el.innerHTML=''; const box=document.createElement('div'); box.className='vt';
-  cols.forEach(c=>{const d=document.createElement('div');d.className='col';c.forEach(x=>{const i=document.createElement('i');i.textContent=x.t;if(x.rot)i.className='rot';else if(x.pun)i.className='pun';else if(x.sm)i.className='sm';else if(x.an)i.className='an';else if(x.lat){i.className='lat';i.style.height=(x.u*1.06)+'em';i.innerHTML='<b></b>';i.firstChild.textContent=x.t}d.appendChild(i)});box.appendChild(d)});
+  cols.forEach(c=>{const d=document.createElement('div');d.className='col';c.forEach(x=>{const i=document.createElement('i');i.textContent=x.t;if(x.rot)i.className='rot';else if(x.pun)i.className='pun';else if(x.sm)i.className='sm';else if(x.an)i.className=x.an===2?'an an4':'an';else if(x.lat){i.className='lat';i.style.height=(x.u*1.06)+'em';i.innerHTML='<b></b>';i.firstChild.textContent=x.t}d.appendChild(i)});box.appendChild(d)});
   box.style.alignItems=cols.length>1?'flex-start':'center'; el.appendChild(box);
 }
 function fitQ(el,text){ vtext(el,text,66,22) }
