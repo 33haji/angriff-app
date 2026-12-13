@@ -161,6 +161,7 @@ h1{margin:0;font-size:64px;font-weight:900}
 /* bar / editor */
 #bar{position:absolute;left:0;right:0;bottom:0;height:46px;background:#2b2320;display:flex;align-items:center;gap:8px;padding:0 10px;color:#bbb;font-size:13px}
 #bar button{background:#4a3d37;color:#fff;border:0;border-radius:8px;padding:7px 12px}
+#bar button.on{background:#e8a317;color:#222;font-weight:800}
 #bar button.main{background:#d8352a;font-weight:800;padding:7px 22px}
 #bar .sp{flex:1}
 #editor{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;user-select:text}
@@ -222,6 +223,7 @@ h1{margin:0;font-size:64px;font-weight:900}
   <span id="status"></span><span class="sp"></span>
   <button id="edit">問題を編集</button>
   <button id="reset">最初からやり直す</button>
+  <button id="test" title="ダミー10人が自動で回答します（事前検証用）">テスト：OFF</button>
   <button id="mute">音：ON</button>
   <button id="fs">全画面</button>
   <button id="menu">メニューへ</button>
@@ -460,7 +462,29 @@ function renderQuestion(ph){
   if(ph==='reveal'){ $('thead').innerHTML='正解は <b></b>'; $('thead').querySelector('b').textContent=`${state.correct+1}　${LQ.choices?LQ.choices[state.correct]:''}`;
     $('tnote').textContent=LQ.ex||''; void tl.offsetWidth; tl.className='on'; }
 }
+// テストモード：ダミー10人が自動で参加・回答する（事前検証用。このタブを開いている間だけ動く）
+const DUMMY=['テスト太郎','テスト花子','ダミー一郎','ダミー二郎','模擬さん','仮田さん','試験くん','練習ちゃん','代役さん','影武者'];
+let testOn=sessionStorage.getItem('angriff-quiz-test')==='1', testKey='', addingDummy=false;
+const isDummy=id=>/^dummy\d+$/.test(id);
+async function addDummies(){ if(addingDummy) return; addingDummy=true; const upd={};
+  DUMMY.forEach((n,i)=>{ if(!players['dummy'+(i+1)]) upd['dummy'+(i+1)]={name:n,score:0,epoch:(state&&state.epoch)||0} });
+  if(Object.keys(upd).length) await Store.update('players',upd); addingDummy=false; }
+async function removeDummies(){ const upd={}; Object.keys(players).filter(isDummy).forEach(id=>upd[id]=null); if(Object.keys(upd).length) await Store.update('players',upd); }
+function testTick(){
+  if(!testOn||!state) return;
+  if(state.phase==='lobby'&&!Object.keys(players).some(isDummy)){ addDummies(); return; }
+  if(state.phase!=='question') return;
+  const key=state.qIndex+'|'+state.startAt; if(key===testKey) return; testKey=key;
+  const Q=questions[state.qIndex], lim=state.q.limit*1000, n=Q.choices.length, qi=state.qIndex, st=state.startAt;
+  Object.keys(players).filter(isDummy).forEach(id=>{
+    if(Math.random()<0.1) return; // 1割は無回答
+    const t=Math.round(500+Math.pow(Math.random(),1.5)*(lim-800));
+    const c=Math.random()<0.6?Q.correct:(Q.correct+1+Math.floor(Math.random()*(n-1)))%n;
+    setTimeout(()=>{ if(state&&state.phase==='question'&&state.startAt===st) Store.set(`answers/${qi}/${id}`,{c,t}) }, Math.max(0,st+t-Store.now()));
+  });
+}
 function render(){
+  testTick();
   if(!state) return;
   const ph=state.phase, n=Object.keys(players).length;
   $('status').textContent=`${Store.mode==='demo'?'デモモード（同じブラウザ内のみ）':'オンライン'} ／ 参加 ${n}人 ／ 全${questions.length}問`;
@@ -562,6 +586,8 @@ $('next').onclick=next;
 addEventListener('keydown',e=>{if($('editor').classList.contains('show'))return; if(e.key===' '||e.key==='Enter'){e.preventDefault();next()}});
 let rz=0;$('reset').onclick=()=>{if(Date.now()-rz<3000){rz=0;$('reset').textContent='最初からやり直す';toLobby(true)}else{rz=Date.now();$('reset').textContent='もう一度押すと全員の参加と成績を消します';setTimeout(()=>{$('reset').textContent='最初からやり直す'},3000)}};
 $('menu').onclick=()=>{location.href='../index.html'};
+const testLabel=()=>{$('test').textContent=testOn?'テスト：ON':'テスト：OFF';$('test').classList.toggle('on',testOn)}; testLabel();
+$('test').onclick=async()=>{testOn=!testOn;sessionStorage.setItem('angriff-quiz-test',testOn?'1':'0');testLabel(); if(testOn){testKey='';await addDummies();render()} else await removeDummies()};
 $('mute').textContent=SFX.muted?'音：OFF':'音：ON'; $('mute').onclick=()=>{$('mute').textContent=SFX.toggle()?'音：OFF':'音：ON'};
 $('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
 $('edit').onclick=()=>{$('src').value=localStorage.getItem(QK)||DEF;$('editor').classList.add('show');listImgs()};
