@@ -145,6 +145,19 @@ h1{margin:0;font-size:64px;font-weight:900}
 #flist .row{position:static;width:auto;height:66px;font-size:30px;animation:fr .4s both}
 #flist .row.r1{background:linear-gradient(90deg,#ffe067,#fff3c4)}#flist .row.r2{background:linear-gradient(90deg,#e3e7ec,#fff)}#flist .row.r3{background:linear-gradient(90deg,#f0c9a0,#fff)}
 #flist .row.r1 .nm::before{content:"👑 "}
+#bonus{display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;overflow:hidden}
+#bonus.on{display:flex}
+#bonus .rays{position:absolute;left:50%;top:50%;width:2600px;height:2600px;margin:-1300px 0 0 -1300px;background:repeating-conic-gradient(rgba(255,226,74,.22) 0 8deg,transparent 8deg 16deg);animation:spin 20s linear infinite}
+#bonus .s1{position:relative;font-size:70px;font-weight:900;color:#fff;text-shadow:0 5px 0 #2b2320;animation:bin .6s cubic-bezier(.2,1.8,.4,1) both}
+#bonus .s2{position:relative;margin-top:10px;font-size:210px;font-weight:900;color:#ffe24a;-webkit-text-stroke:8px #b8221a;paint-order:stroke;text-shadow:0 10px 0 #2b2320;animation:bin .7s .35s cubic-bezier(.2,1.8,.4,1) both,throb .7s 1.2s infinite alternate}
+#bonus .s3{position:relative;margin-top:24px;font-size:64px;font-weight:900;color:#fff;background:#e0261b;border:6px solid #fff;box-shadow:0 0 0 5px #2b2320;border-radius:20px;padding:6px 40px;animation:bin .6s .8s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes bin{from{transform:scale(.2);opacity:0}}
+@keyframes throb{to{transform:scale(1.07)}}
+#bbadge{position:absolute;left:50%;top:-14px;margin-left:-110px;z-index:6;display:none;background:#ffe24a;color:#b8221a;font-weight:900;font-size:34px;border:5px solid #b8221a;border-radius:14px;padding:0 18px;transform:rotate(-6deg);animation:throb .6s infinite alternate}
+.isbonus #bbadge{display:block}
+.isbonus #period{background:linear-gradient(#ffcc1f,#e08a00);color:#2b2320}
+#count3 .bx{font-size:56px;font-weight:900;color:#ffe24a;background:#e0261b;border-radius:16px;padding:2px 28px;margin-bottom:10px;display:none}
+#count3.isb .bx{display:block}
 /* bar / editor */
 #bar{position:absolute;left:0;right:0;bottom:0;height:46px;background:#2b2320;display:flex;align-items:center;gap:8px;padding:0 10px;color:#bbb;font-size:13px}
 #bar button{background:#4a3d37;color:#fff;border:0;border-radius:8px;padding:7px 12px}
@@ -184,14 +197,15 @@ h1{margin:0;font-size:64px;font-weight:900}
   </div>
   <div class="view" id="question">
     <div id="period"></div>
-    <div id="main">
+    <div id="main"><div id="bbadge">ポイント2倍</div>
       <div id="imgbox"><img id="qimg" alt=""></div>
       <div id="opts"></div>
       <div id="telop"><div id="thead"></div><span id="tnote"></span></div>
     </div>
     <div id="qpanel"><div class="qm">Q</div><div id="qtext"></div><div id="ansc"></div><div id="timer"></div></div>
-    <div id="count3"><div class="p"></div><div class="a"></div><div class="b"></div></div>
+    <div id="count3"><div class="bx">ボーナス問題 ポイント2倍</div><div class="p"></div><div class="a"></div><div class="b"></div></div>
   </div>
+  <div class="view" id="bonus"><div class="rays"></div><div class="s1">次の問題は…</div><div class="s2">ボーナス問題</div><div class="s3">正解でポイント2倍！</div></div>
   <div class="view board" id="fastest"><h1>早押しベスト10<small id="ftitle"></small></h1><div id="frows"></div><div id="fnone">正解者なし…</div></div>
   <div class="view board" id="ranking"><h1 id="rtitle">総合ランキング</h1><div id="rows"></div></div>
   <div class="view board" id="final"><div id="rays"></div><h1 style="text-align:center" id="fintitle">結果発表</h1>
@@ -221,6 +235,7 @@ Q. 問題文
 - 不正解の選択肢 | 画像名  ← 「| 画像名」を付けると写真つきの選択肢になる
 T 20                      ← 制限時間（秒）。省略すると10秒
 EX 解説文                 ← 正解発表のときに下に出るひとこと（省略可）
+BONUS                     ← ボーナス問題（正解でポイント2倍。直前に予告画面が出る）
 IMG 画像名 / ZOOM 50 30 8 ← アップから引いていく画像問題（下の画像をクリックで挿入）
 （問題と問題の間は空行を1行あける）</pre>
   <textarea id="src" spellcheck="false"></textarea>
@@ -271,12 +286,13 @@ function parse(text){
     let L=b.split('\n').map(s=>s.trim()).filter(Boolean);
     while(L.length&&/^[#＃]/.test(L[0])) period=L.shift().replace(/^[#＃]+\s*/,'');
     if(!L.length) return;
-    const q={period,text:L.shift().replace(/^Q[.．:：]?\s*/i,''),choices:[],cimgs:[],correct:-1,limit:10,img:'',zoom:[50,50,8],ex:''};
+    const q={period,text:L.shift().replace(/^Q[.．:：]?\s*/i,''),choices:[],cimgs:[],correct:-1,limit:10,img:'',zoom:[50,50,8],ex:'',bonus:false};
     L.forEach(l=>{let m;
       if(m=l.match(/^T\s*(\d+)$/i)) q.limit=Math.max(3,+m[1]);
       else if(m=l.match(/^IMG\s+(.+)/i)) q.img=m[1].trim();
       else if(m=l.match(/^ZOOM\s+([\d.]+)[\s,]+([\d.]+)(?:[\s,]+([\d.]+))?/i)) q.zoom=[+m[1],+m[2],Math.max(1,+(m[3]||8))];
       else if(m=l.match(/^EX\s+(.+)/i)) q.ex=m[1];
+      else if(/^BONUS\b/i.test(l)) q.bonus=true;
       else if(m=l.match(/^([*＊\-－ー・])\s*(.*)/)){ if(/[*＊]/.test(m[1])) q.correct=q.choices.length;
         const i=m[2].search(/[|｜]/); q.choices.push((i<0?m[2]:m[2].slice(0,i)).trim()); q.cimgs.push(i<0?'':m[2].slice(i+1).trim()); }});
     if(q.choices.length>=2&&q.choices.length<=4&&q.correct>=0) out.push(q);
@@ -357,10 +373,11 @@ async function toLobby(fresh){
   const s={phase:'lobby',teams,total:questions.length,epoch:Date.now()};
   if(fresh){await Store.set('',{state:s})}else await Store.set('state',s);
 }
+async function goQ(i){ if(questions[i]&&questions[i].bonus&&state.phase!=='bonus') await Store.update('state',{phase:'bonus',nextQ:i}); else await startQ(i); }
 async function startQ(i){
   const Q=questions[i];
   await Store.set('state',{phase:'question',qIndex:i,total:questions.length,teams,epoch:state.epoch||0,
-    q:{text:Q.text,choices:Q.choices.map((c,k)=>c||('写真'+(k+1))),limit:Q.limit},startAt:Store.now()+3500});
+    q:{text:Q.text,choices:Q.choices.map((c,k)=>c||('写真'+(k+1))),limit:Q.limit,bonus:!!Q.bonus},startAt:Store.now()+3500});
 }
 async function reveal(){
   if(busy||!state||state.phase!=='question') return; busy=true;
@@ -369,7 +386,8 @@ async function reveal(){
     const counts=Q.choices.map(()=>0),upd={},lim=Q.limit*1000;
     for(const id in players){const a=ans[id]; if(!a) continue; counts[a.c]=(counts[a.c]||0)+1;
       const ok=a.c===Q.correct, t=Math.min(a.t,lim);
-      upd[id+'/score']=(players[id].score||0)+(ok?1:0); upd[id+'/time']=(players[id].time||0)+(ok?t:0);
+      const pt=ok?(Q.bonus?2:1):0; upd[id+'/gain']=pt;
+      upd[id+'/score']=(players[id].score||0)+pt; upd[id+'/time']=(players[id].time||0)+(ok?t:0);
       upd[id+'/correct']=ok; upd[id+'/lastQ']=qi; upd[id+'/lastT']=t;}
     if(Object.keys(upd).length) await Store.update('players',upd);
     await Store.update('state',{phase:'reveal',correct:Q.correct,counts});
@@ -380,11 +398,12 @@ async function reveal(){
 async function next(){
   if(!state||busy) return;
   const ph=state.phase;
-  if(ph==='lobby'){ if(Object.keys(players).length) await startQ(0); }
+  if(ph==='lobby'){ if(Object.keys(players).length) await goQ(0); }
+  else if(ph==='bonus') await startQ(state.nextQ);
   else if(ph==='question'){ if(Store.now()>state.startAt) await reveal(); }
   else if(ph==='reveal') await Store.update('state',{phase:'fastest'});
   else if(ph==='fastest') await Store.update('state',{phase:'ranking'});
-  else if(ph==='ranking'){ if(state.qIndex+1<questions.length) await startQ(state.qIndex+1); else await Store.update('state',{phase:'final',finalStep:0}); }
+  else if(ph==='ranking'){ if(state.qIndex+1<questions.length) await goQ(state.qIndex+1); else await Store.update('state',{phase:'final',finalStep:0}); }
   else if(ph==='final'){ if(finalTimer) return; if((state.finalStep||0)<4) await Store.update('state',{finalStep:(state.finalStep||0)+1}); else location.href='../index.html'; }
 }
 // 縦書き：フォントに頼らず1文字ずつ積む（環境によって縦書きが崩れるのを避ける）
@@ -417,7 +436,7 @@ const COLORS=['c0','c1','c2','c3'];
 let optsKey=''; const seenChips=new Set();
 function renderQuestion(ph){
   show('question'); const Q=state.q, LQ=questions[state.qIndex]||{cimgs:[]};
-  $('question').classList.toggle('hasimg',!!LQ.img); setImg(LQ);
+  $('question').classList.toggle('hasimg',!!LQ.img); $('question').classList.toggle('isbonus',!!state.q.bonus); setImg(LQ);
   vtext($('period'),LQ.period||`第${state.qIndex+1}問`,52,22);
   const key=state.qIndex+'|'+state.startAt+'|'+ph+'|'+JSON.stringify(state.counts||0);
   if(key===optsKey) return; optsKey=key;
@@ -444,6 +463,7 @@ function render(){
   $('status').textContent=`${Store.mode==='demo'?'デモモード（同じブラウザ内のみ）':'オンライン'} ／ 参加 ${n}人 ／ 全${questions.length}問`;
   if(ph!=='question'&&ph!=='reveal') optsKey='';
   if(ph!=='final'){finalShown=-1; $('fx').style.display=''}
+  if(ph==='bonus'){ show('bonus'); if(lastBonusShown!==state.nextQ){lastBonusShown=state.nextQ; SFX.drumroll(.9); setTimeout(()=>{SFX.crash();SFX.fanfare(true);FX.flash();FX.burst(800,420,120)},900)} $('next').textContent='ボーナス問題スタート（Space）'; return }
   if(ph==='lobby'){
     show('lobby'); $('cnt').textContent=`参加者 ${n}人`;
     $('chips').innerHTML='';
@@ -472,7 +492,7 @@ function render(){
     const R=$('rows'), key=state.qIndex+':'+Object.keys(players).length;
     if(R.dataset.k!==key){ R.dataset.k=key; R.innerHTML='';
       const qi=state.qIndex, now=withRank(sorted());
-      const before=withRank(now.map(p=>{const hit=p.lastQ===qi&&p.correct;return{...p,score:p.score-(hit?1:0),time:p.time-(hit?p.lastT:0)}}).sort(cmp));
+      const before=withRank(now.map(p=>{const hit=p.lastQ===qi&&p.correct;return{...p,score:p.score-(hit?(p.gain||1):0),time:p.time-(hit?p.lastT:0)}}).sort(cmp));
       const n2=Math.min(now.length,16), per=n2>8?Math.ceil(n2/2):Math.max(n2,1);
       const pos=i=>`translate(${Math.floor(i/per)*765}px,${(i%per)*86}px)`;
       R.style.height=per*86+'px';
@@ -481,7 +501,7 @@ function render(){
         const d=document.createElement('div');d.className='row';
         d.innerHTML='<span class="r"></span><span class="mv"></span><span class="nm"></span><span class="tm"></span><span class="s"></span><span class="t"></span>';
         d.children[0].textContent=p.rank+'位'; d.querySelector('.nm').textContent=p.name;
-        d.querySelector('.tm').textContent=teams[p.team-1]||''; d.querySelector('.s').textContent=p.score+'問'; d.querySelector('.t').textContent=sec(p.time)+'秒';
+        d.querySelector('.tm').textContent=teams[p.team-1]||''; d.querySelector('.s').textContent=p.score+'点'; d.querySelector('.t').textContent=sec(p.time)+'秒';
         d.style.transform=pos(i); if(i>=16) d.style.opacity=0; R.appendChild(d); els[p.id]={d,old:p}; });
       setTimeout(()=>{ if(R.dataset.k!==key) return; SFX.whoosh(); setTimeout(()=>SFX.ding(),1100);
         now.forEach((p,i)=>{const e=els[p.id]; if(!e) return; const d=e.d;
@@ -489,7 +509,7 @@ function render(){
           if(p.score!==e.old.score) d.classList.add('hit');
           d.children[0].textContent=p.rank+'位';
           const df=e.old.rank-p.rank, mv=d.querySelector('.mv'); if(qi>0&&df){mv.textContent=(df>0?'▲':'▼')+Math.abs(df);mv.className='mv '+(df>0?'up':'dn')}
-          d.querySelector('.s').textContent=p.score+'問';
+          d.querySelector('.s').textContent=p.score+'点';
           countUp(d.querySelector('.t'),e.old.time,p.time,v=>sec(v)+'秒',1000); }); },1300);
     }
     $('next').textContent=last?'結果発表へ（Space）':'次の問題へ（Space）';
@@ -504,22 +524,22 @@ function render(){
     const st=finalShown;
     $('final').classList.toggle('list',st>=4); $('fintitle').textContent=st>=4?'最終順位':'結果発表';
     [['.p3',2,1],['.p2',1,2],['.p1',0,3]].forEach(([sel,idx,need])=>{const el=document.querySelector(sel),p=arr[idx];
-      el.querySelector('.nm').textContent=p?p.name:'—'; el.querySelector('.sc').textContent=p?`${p.score}問正解・${sec(p.time)}秒`:'';
+      el.querySelector('.nm').textContent=p?p.name:'—'; el.querySelector('.sc').textContent=p?`${p.score}点・${sec(p.time)}秒`:'';
       el.classList.toggle('on',st>=need)});
     const FL=$('flist');
     if(st>=4&&FL.dataset.k!==String(arr.length)){FL.dataset.k=String(arr.length);FL.innerHTML='';const n3=Math.min(arr.length,18);FL.style.gridTemplateRows=`repeat(${Math.max(1,Math.ceil(n3/2))},auto)`;
       arr.slice(0,18).forEach((p,i)=>{const d=document.createElement('div');d.className='row'+(p.rank<=3?' r'+p.rank:'');d.style.animationDelay=(i*0.07)+'s';
         d.innerHTML='<span class="r"></span><span class="nm"></span><span class="tm"></span><span class="s"></span><span class="t"></span>';
-        d.children[0].textContent=p.rank+'位';d.children[1].textContent=p.name;d.children[2].textContent=teams[p.team-1]||'';d.children[3].textContent=p.score+'問';d.children[4].textContent=sec(p.time)+'秒';FL.appendChild(d)});}
+        d.children[0].textContent=p.rank+'位';d.children[1].textContent=p.name;d.children[2].textContent=teams[p.team-1]||'';d.children[3].textContent=p.score+'点';d.children[4].textContent=sec(p.time)+'秒';FL.appendChild(d)});}
     if(st<4) FL.dataset.k='';
     $('next').textContent=real<3?`${3-real}位を発表（Space）`:real<4?'全員の最終順位を見る（Space）':'メニューに戻る';
   }
 }
-let lastSec=null, lastTick=null, finalShown=-1, finalTimer=null;
+let lastBonusShown=null, lastSec=null, lastTick=null, finalShown=-1, finalTimer=null;
 function tick(){
   if(state&&state.phase==='question'){
     const now=Store.now(), pre=state.startAt-now, left=state.q.limit*1000-(now-state.startAt);
-    const c3=$('count3'), LQ=questions[state.qIndex]; c3.style.display=pre>0?'flex':'none';
+    const c3=$('count3'), LQ=questions[state.qIndex]; c3.style.display=pre>0?'flex':'none'; c3.classList.toggle('isb',!!state.q.bonus);
     if(pre>0){c3.querySelector('.p').textContent=(LQ&&LQ.period)||'';c3.querySelector('.a').textContent=`第${state.qIndex+1}問`;const s=Math.ceil(pre/1000);c3.querySelector('.b').textContent=Math.min(3,s);if(s!==lastSec){lastSec=s;SFX.count();const bb=c3.querySelector('.b');bb.classList.remove('pop');void bb.offsetWidth;bb.classList.add('pop')}}
     else if(lastSec!==0){lastSec=0;SFX.start()}
     if(LQ&&LQ.img){const p=Math.max(0,Math.min(1,(now-state.startAt)/(state.q.limit*850)));
