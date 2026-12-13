@@ -219,7 +219,7 @@ h1{margin:0;font-size:64px;font-weight:900}
 Q. 問題文
 * 正解の選択肢            ← 選択肢は2〜4個。書いた順に 1〜4 で表示
 - 不正解の選択肢 | 画像名  ← 「| 画像名」を付けると写真つきの選択肢になる
-T 20                      ← 制限時間（秒）。省略すると20秒
+T 20                      ← 制限時間（秒）。省略すると10秒
 EX 解説文                 ← 正解発表のときに下に出るひとこと（省略可）
 IMG 画像名 / ZOOM 50 30 8 ← アップから引いていく画像問題（下の画像をクリックで挿入）
 （問題と問題の間は空行を1行あける）</pre>
@@ -258,13 +258,11 @@ Q. 6人制バレーボール、一般男子のネットの高さは？
 - 2m30cm
 * 2m43cm
 - 2m55cm
-T 15
 EX 2m24cmは一般女子の高さ
 
 Q. 6人制の第1〜4セットは何点先取？
 - 21点
-* 25点
-T 10`;
+* 25点`;
 const QK='angriff-quiz-questions', TK='angriff-quiz-teams';
 const $=id=>document.getElementById(id);
 function parse(text){
@@ -273,7 +271,7 @@ function parse(text){
     let L=b.split('\n').map(s=>s.trim()).filter(Boolean);
     while(L.length&&/^[#＃]/.test(L[0])) period=L.shift().replace(/^[#＃]+\s*/,'');
     if(!L.length) return;
-    const q={period,text:L.shift().replace(/^Q[.．:：]?\s*/i,''),choices:[],cimgs:[],correct:-1,limit:20,img:'',zoom:[50,50,8],ex:''};
+    const q={period,text:L.shift().replace(/^Q[.．:：]?\s*/i,''),choices:[],cimgs:[],correct:-1,limit:10,img:'',zoom:[50,50,8],ex:''};
     L.forEach(l=>{let m;
       if(m=l.match(/^T\s*(\d+)$/i)) q.limit=Math.max(3,+m[1]);
       else if(m=l.match(/^IMG\s+(.+)/i)) q.img=m[1].trim();
