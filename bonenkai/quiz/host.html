@@ -241,13 +241,14 @@ IMG 画像名 / ZOOM 50 30 8 ← アップから引いていく画像問題（�
   <textarea id="src" spellcheck="false"></textarea>
   <div id="imgs"></div>
   <input type="file" id="file" accept="image/*" multiple hidden>
-  <div class="rowb"><button class="sub" id="sample">サンプルに戻す</button><button class="sub" id="cancel">キャンセル</button><button id="save">保存</button></div>
+  <div class="rowb"><button class="sub" id="sample">本番問題に戻す</button><button class="sub" id="cancel">キャンセル</button><button id="save">保存</button></div>
 </div></div>
 <div id="picker"><div>ズームアウト問題にする：最初にアップで映したい場所をクリック</div><img id="pimg" alt=""><button id="pchoice">選択肢の写真として使う（カーソルのある行の末尾に追加）</button></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="qrcode.js"></script>
 <script src="config.js"></script>
+<script src="questions.js"></script>
 <script src="store.js"></script>
 <script>
 const SAMPLE=`# ウォーミングアップ
@@ -299,7 +300,9 @@ function parse(text){
   });
   return out;
 }
-let questions=parse(localStorage.getItem(QK)||SAMPLE); if(!questions.length) questions=parse(SAMPLE);
+const BQ=window.QUIZ_QUESTIONS, DEF=BQ?BQ.text:SAMPLE;
+if(BQ&&localStorage.getItem('angriff-quiz-qver')!==BQ.version){localStorage.removeItem(QK);localStorage.setItem('angriff-quiz-qver',BQ.version)}
+let questions=parse(localStorage.getItem(QK)||DEF); if(!questions.length) questions=parse(DEF);
 const teams=[]; // 個人戦のためチームなし
 let state=null, players={}, answers={}, busy=false, loaded=false;
 // ---- 効果音（WebAudioで合成。音源ファイルなし）
@@ -561,11 +564,11 @@ let rz=0;$('reset').onclick=()=>{if(Date.now()-rz<3000){rz=0;$('reset').textCont
 $('menu').onclick=()=>{location.href='../index.html'};
 $('mute').textContent=SFX.muted?'音：OFF':'音：ON'; $('mute').onclick=()=>{$('mute').textContent=SFX.toggle()?'音：OFF':'音：ON'};
 $('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
-$('edit').onclick=()=>{$('src').value=localStorage.getItem(QK)||SAMPLE;$('editor').classList.add('show');listImgs()};
+$('edit').onclick=()=>{$('src').value=localStorage.getItem(QK)||DEF;$('editor').classList.add('show');listImgs()};
 $('file').onchange=async()=>{for(const f of $('file').files){const b=await shrink(f);const n=f.name.replace(/\.[^.]+$/,'').replace(/[\s|｜]+/g,'_');await idbDo('readwrite',s=>s.put(b,n));delete urlCache[n]}$('file').value='';listImgs()};
 $('picker').onclick=e=>{if(e.target===$('picker'))$('picker').classList.remove('show')};
 $('cancel').onclick=()=>$('editor').classList.remove('show');
-$('sample').onclick=()=>{$('src').value=SAMPLE};
+$('sample').onclick=()=>{$('src').value=DEF};
 $('save').onclick=async()=>{const p=parse($('src').value); if(!p.length){$('save').textContent='形式エラー：問題を読めません';setTimeout(()=>$('save').textContent='保存',2500);return}
   localStorage.setItem(QK,$('src').value); questions=p;
   $('editor').classList.remove('show'); optsKey=''; await Store.update('state',{teams,total:questions.length}); render()};
