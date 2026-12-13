@@ -84,7 +84,7 @@ function myRank(){
 function render(){
   const me=pid&&players[pid]; joined=!!me;
   $('me').textContent=me?me.name:'早押し4択クイズ';
-  $('score').textContent=me?(me.score||0)+' 点':'';
+  $('score').textContent=me?(me.score||0)+' pt':'';
   if(!joined){show('join');return}
   const ph=state?state.phase:'lobby';
   if(ph==='question'){
@@ -98,16 +98,16 @@ function render(){
   }else if(ph==='reveal'||ph==='fastest'){
     const ok=me.lastQ===state.qIndex&&me.correct;
     $('mark').textContent=ok?'正解！':'ざんねん'; $('mark').className='result '+(ok?'ok':'ng');
-    $('gain').textContent=ok?`+${me.gain||1}点（${(me.lastT/1000).toFixed(2)}秒）`:(answeredQ===state.qIndex||me.lastQ===state.qIndex?'':'時間切れ');
+    $('gain').textContent=ok?`+${me.gain||0}pt（${(me.lastT/1000).toFixed(2)}秒）`:(answeredQ===state.qIndex||me.lastQ===state.qIndex?'':'時間切れ');
     const r=myRank(); $('rank').textContent=r?`現在 ${r.rank}位 / ${r.total}人`:''; show('res');
   }else if(ph==='bonus'){
     $('waitmsg').textContent='次はボーナス問題！'; $('waitsub').textContent='正解でポイント2倍'; show('wait');
   }else if(ph==='ranking'){
-    const r=myRank(); $('waitmsg').textContent=r?`現在 ${r.rank}位（${me.score||0}点）`:''; $('waitsub').textContent='次の問題をお待ちください'; show('wait');
+    const r=myRank(); $('waitmsg').textContent=r?`現在 ${r.rank}位（${me.score||0}pt）`:''; $('waitsub').textContent='次の問題をお待ちください'; show('wait');
   }else if(ph==='final'){
     if((state.finalStep||0)<4){$('waitmsg').textContent='結果発表！';$('waitsub').textContent='前の画面を見てね';show('wait');return}
     const r=myRank(); $('mark').textContent=r?`${r.rank}位`:''; $('mark').className='result';
-    $('gain').textContent=`${me.score||0}点・${((me.time||0)/1000).toFixed(2)}秒`; $('rank').textContent='おつかれさまでした！'; show('res');
+    $('gain').textContent=`${me.score||0}pt`; $('rank').textContent='おつかれさまでした！'; show('res');
   }else{$('waitmsg').textContent='参加しました！';$('waitsub').textContent='前の画面を見て、始まるまでお待ちください';show('wait')}
 }
 function answer(i){

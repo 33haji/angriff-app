@@ -28,8 +28,8 @@ h1{margin:0;font-size:64px;font-weight:900}
 .tcol h3{margin:0 0 8px;font-size:28px}
 .chip{display:inline-block;background:#ffe9a8;border-radius:99px;padding:4px 16px;margin:4px;font-size:26px;font-weight:700}
 /* question */
-#period{position:absolute;left:28px;top:26px;width:96px;height:808px;border-radius:18px;background:linear-gradient(#e8443a,#b82219);border:5px solid #fff;color:#fff;font-weight:900;font-size:50px;overflow:hidden;box-shadow:0 0 0 4px #2b2320;white-space:nowrap}
-#main{position:absolute;left:146px;top:26px;width:1178px;height:808px}
+#period{display:none}
+#main{position:absolute;left:28px;top:222px;width:1544px;height:612px}
 #opts{position:absolute;inset:0;display:grid;gap:16px}
 .opt{position:relative;border-radius:20px;border:6px solid #fff;box-shadow:0 0 0 4px #2b2320;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;text-align:center;line-height:1.2;padding:16px}
 .opt .no{position:absolute;left:12px;top:12px;width:66px;height:66px;border-radius:50%;background:#fff;color:#2b2320;font-size:44px;display:flex;align-items:center;justify-content:center;border:4px solid #2b2320;z-index:2;font-style:normal}
@@ -47,24 +47,26 @@ h1{margin:0;font-size:64px;font-weight:900}
 @keyframes okn{to{background:#e0261b}}
 @keyframes okf{to{border-color:#ffd21f;box-shadow:0 0 0 6px #e0261b,0 0 40px 10px #ffd21f}}
 @keyframes okp{to{transform:scale(1.035)}}
-#imgbox{display:none;position:absolute;left:0;top:0;width:100%;height:570px;border:6px solid #fff;box-shadow:0 0 0 4px #2b2320;border-radius:20px;overflow:hidden;background:#1c1512}
+#imgbox{display:none;position:absolute;left:0;top:0;width:100%;height:420px;border:6px solid #fff;box-shadow:0 0 0 4px #2b2320;border-radius:20px;overflow:hidden;background:#1c1512}
 #imgbox img{width:100%;height:100%;object-fit:contain;display:block}
 .hasimg #imgbox{display:block}
-.hasimg #opts{top:594px}
-.hasimg #telop{bottom:232px}
+.hasimg #opts{top:440px}
+.hasimg #telop{bottom:186px}
 .hasimg .opt .tx{font-size:36px;padding:0 6px 0 70px}
 .hasimg .opt .no{width:52px;height:52px;font-size:34px;left:8px;top:8px}
 .hasimg .opt .n{font-size:38px;min-width:80px}
-#qpanel{position:absolute;right:28px;top:26px;width:222px;height:808px;border-radius:18px;background:#fff7ef;border:5px solid #2b2320;display:flex;flex-direction:column;align-items:center;padding:14px 8px}
+#qpanel{position:absolute;left:28px;right:28px;top:26px;height:176px;border-radius:20px;background:#fff7ef;border:5px solid #2b2320;display:flex;flex-direction:row;align-items:center;gap:22px;padding:10px 18px 10px 22px}
 #qpanel .qm{width:84px;height:84px;border-radius:50%;background:#1f8a4c;color:#fff;font-size:58px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
-#qtext{flex:1;width:100%;margin:12px 0;font-weight:900;overflow:hidden;min-height:0}
+#qtext{flex:1;height:100%;font-weight:900;overflow:hidden;min-width:0;display:flex;align-items:center;line-height:1.25;color:#2b2320}
+#qtext span{display:block;width:100%}
+#qno{flex:none;font-size:26px;font-weight:900;color:#1f8a4c;text-align:center;line-height:1.1}
 .vt{display:flex;flex-direction:row-reverse;justify-content:center;align-items:flex-start;height:100%;gap:.16em}
 .vt .col{display:flex;flex-direction:column;align-items:center}
 .vt i{font-style:normal;width:1em;height:1.06em;line-height:1.06em;text-align:center;display:block;white-space:nowrap}
 .vt i.lat{position:relative}.vt i.lat b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);white-space:nowrap;font-weight:inherit}
 .vt i.rot{transform:rotate(90deg)}.vt i.pun{transform:translate(.55em,-.5em)}.vt i.sm{transform:translate(.12em,-.1em)}.vt i.an{font-size:.62em;width:1.61em;height:1.71em;line-height:1.71em;letter-spacing:-.02em}.vt i.an4{font-size:.5em;width:2em;height:2.12em;line-height:2.12em;letter-spacing:-.04em}
-#ansc{font-size:24px;font-weight:800;color:#7a6a62;flex:none}
-#timer{flex:none;width:150px;height:150px;border-radius:50%;background:#d8352a;border:8px solid #2b2320;color:#fff;font-size:84px;font-weight:900;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;margin-top:6px}
+#ansc{font-size:24px;font-weight:800;color:#7a6a62;flex:none;width:110px;text-align:center}
+#timer{flex:none;width:140px;height:140px;border-radius:50%;background:#d8352a;border:8px solid #2b2320;color:#fff;font-size:84px;font-weight:900;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 #telop{position:absolute;left:20px;right:20px;bottom:14px;z-index:5;opacity:0;pointer-events:none}
 #telop.on{animation:tin .45s 2.3s forwards}
 @keyframes tin{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
@@ -88,7 +90,7 @@ h1{margin:0;font-size:64px;font-weight:900}
 #rows{position:relative;margin-top:18px}
 .row{position:absolute;left:0;top:0;width:735px;transition:transform 1.1s cubic-bezier(.3,1.2,.4,1),background .4s,opacity .4s;display:flex;align-items:center;background:#fff;border:4px solid #2b2320;border-radius:14px;padding:6px 16px;font-size:32px;font-weight:800;gap:12px;height:76px}
 .row .r{width:82px;color:#d8352a;white-space:nowrap}.row .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .s{width:104px;text-align:right;font-variant-numeric:tabular-nums}.row .t{width:128px;text-align:right;font-size:24px;color:#7a6a62;font-variant-numeric:tabular-nums}
+.row .s{width:170px;text-align:right;font-variant-numeric:tabular-nums}.row .t{width:96px;text-align:right;font-size:24px;color:#d8352a;font-variant-numeric:tabular-nums}
 .row .tm{font-size:20px;color:#7a6a62}
 .row .mv{font-size:20px;width:50px;opacity:0;transition:opacity .4s}.row.moved .mv{opacity:1}
 .row .mv.up{color:#d8352a}.row .mv.dn{color:#2a6fdb}
@@ -155,7 +157,7 @@ h1{margin:0;font-size:64px;font-weight:900}
 @keyframes throb{to{transform:scale(1.07)}}
 #bbadge{position:absolute;left:50%;top:-14px;margin-left:-110px;z-index:6;display:none;background:#ffe24a;color:#b8221a;font-weight:900;font-size:34px;border:5px solid #b8221a;border-radius:14px;padding:0 18px;transform:rotate(-6deg);animation:throb .6s infinite alternate}
 .isbonus #bbadge{display:block}
-.isbonus #period{background:linear-gradient(#ffcc1f,#e08a00);color:#2b2320}
+.isbonus #qpanel{border-color:#e08a00;box-shadow:0 0 0 5px #ffcc1f}
 #count3 .bx{font-size:56px;font-weight:900;color:#ffe24a;background:#e0261b;border-radius:16px;padding:2px 28px;margin-bottom:10px;display:none}
 #count3.isb .bx{display:block}
 /* bar / editor */
@@ -203,7 +205,7 @@ h1{margin:0;font-size:64px;font-weight:900}
       <div id="opts"></div>
       <div id="telop"><div id="thead"></div><span id="tnote"></span></div>
     </div>
-    <div id="qpanel"><div class="qm">Q</div><div id="qtext"></div><div id="ansc"></div><div id="timer"></div></div>
+    <div id="qpanel"><div><div class="qm">Q</div><div id="qno"></div></div><div id="qtext"></div><div id="ansc"></div><div id="timer"></div></div>
     <div id="count3"><div class="bx">ボーナス問題 ポイント2倍</div><div class="p"></div><div class="a"></div><div class="b"></div></div>
   </div>
   <div class="view" id="bonus"><div class="rays"></div><div class="s1">次の問題は…</div><div class="s2">ボーナス問題</div><div class="s3">正解でポイント2倍！</div></div>
@@ -382,7 +384,7 @@ async function goQ(i){ if(questions[i]&&questions[i].bonus&&state.phase!=='bonus
 async function startQ(i){
   const Q=questions[i];
   await Store.set('state',{phase:'question',qIndex:i,total:questions.length,teams,epoch:state.epoch||0,
-    q:{text:Q.text,choices:Q.choices.map((c,k)=>c||('写真'+(k+1))),limit:Q.limit,bonus:!!Q.bonus},startAt:Store.now()+3500});
+    q:{text:Q.text,choices:Q.choices.map((c,k)=>c||('写真'+(k+1))),limit:Q.limit,bonus:!!Q.bonus},startAt:Store.now()+3000});
 }
 async function reveal(){
   if(busy||!state||state.phase!=='question') return; busy=true;
@@ -391,7 +393,7 @@ async function reveal(){
     const counts=Q.choices.map(()=>0),upd={},lim=Q.limit*1000;
     for(const id in players){const a=ans[id]; if(!a) continue; counts[a.c]=(counts[a.c]||0)+1;
       const ok=a.c===Q.correct, t=Math.min(a.t,lim);
-      const pt=ok?(Q.bonus?2:1):0; upd[id+'/gain']=pt;
+      const pt=ok?Math.round(1000*(1-(t/lim)/2))*(Q.bonus?2:1):0; upd[id+'/gain']=pt;
       upd[id+'/score']=(players[id].score||0)+pt; upd[id+'/time']=(players[id].time||0)+(ok?t:0);
       upd[id+'/correct']=ok; upd[id+'/lastQ']=qi; upd[id+'/lastT']=t;}
     if(Object.keys(upd).length) await Store.update('players',upd);
@@ -436,13 +438,14 @@ function vtext(el,text,max,min){
   cols.forEach(c=>{const d=document.createElement('div');d.className='col';c.forEach(x=>{const i=document.createElement('i');i.textContent=x.t;if(x.rot)i.className='rot';else if(x.pun)i.className='pun';else if(x.sm)i.className='sm';else if(x.an)i.className=x.an===2?'an an4':'an';else if(x.lat){i.className='lat';i.style.height=(x.u*1.06)+'em';i.innerHTML='<b></b>';i.firstChild.textContent=x.t}d.appendChild(i)});box.appendChild(d)});
   box.style.alignItems=cols.length>1?'flex-start':'center'; el.appendChild(box);
 }
-function fitQ(el,text){ vtext(el,text,66,22) }
+function fitQ(el,text){ el.innerHTML='<span></span>'; const sp=el.firstChild; sp.textContent=text;
+  for(let fs=64;fs>=28;fs-=2){ el.style.fontSize=fs+'px'; if(sp.scrollHeight<=el.clientHeight-4) break; } }
 const COLORS=['c0','c1','c2','c3'];
 let optsKey=''; const seenChips=new Set();
 function renderQuestion(ph){
   show('question'); const Q=state.q, LQ=questions[state.qIndex]||{cimgs:[]};
   $('question').classList.toggle('hasimg',!!LQ.img); $('question').classList.toggle('isbonus',!!state.q.bonus); setImg(LQ);
-  vtext($('period'),LQ.period||`第${state.qIndex+1}問`,52,22);
+  $('qno').textContent=`第${state.qIndex+1}問`;
   const key=state.qIndex+'|'+state.startAt+'|'+ph+'|'+JSON.stringify(state.counts||0);
   if(key===optsKey) return; optsKey=key;
   fitQ($('qtext'),Q.text);
@@ -519,7 +522,7 @@ function render(){
     const R=$('rows'), key=state.qIndex+':'+Object.keys(players).length;
     if(R.dataset.k!==key){ R.dataset.k=key; R.innerHTML='';
       const qi=state.qIndex, now=withRank(sorted());
-      const before=withRank(now.map(p=>{const hit=p.lastQ===qi&&p.correct;return{...p,score:p.score-(hit?(p.gain||1):0),time:p.time-(hit?p.lastT:0)}}).sort(cmp));
+      const before=withRank(now.map(p=>{const hit=p.lastQ===qi&&p.correct;return{...p,score:p.score-(hit?(p.gain||0):0),time:p.time-(hit?p.lastT:0)}}).sort(cmp));
       const n2=Math.min(now.length,16), per=n2>8?Math.ceil(n2/2):Math.max(n2,1);
       const pos=i=>`translate(${Math.floor(i/per)*765}px,${(i%per)*86}px)`;
       R.style.height=per*86+'px';
@@ -528,7 +531,7 @@ function render(){
         const d=document.createElement('div');d.className='row';
         d.innerHTML='<span class="r"></span><span class="mv"></span><span class="nm"></span><span class="tm"></span><span class="s"></span><span class="t"></span>';
         d.children[0].textContent=p.rank+'位'; d.querySelector('.nm').textContent=p.name;
-        d.querySelector('.tm').textContent=teams[p.team-1]||''; d.querySelector('.s').textContent=p.score+'点'; d.querySelector('.t').textContent=sec(p.time)+'秒';
+        d.querySelector('.tm').textContent=teams[p.team-1]||''; d.querySelector('.s').textContent=p.score+'pt'; d.querySelector('.t').textContent=p.gain&&p.lastQ===qi?'':'';
         d.style.transform=pos(i); if(i>=16) d.style.opacity=0; R.appendChild(d); els[p.id]={d,old:p}; });
       setTimeout(()=>{ if(R.dataset.k!==key) return; SFX.whoosh(); setTimeout(()=>SFX.ding(),1100);
         now.forEach((p,i)=>{const e=els[p.id]; if(!e) return; const d=e.d;
@@ -536,8 +539,8 @@ function render(){
           if(p.score!==e.old.score) d.classList.add('hit');
           d.children[0].textContent=p.rank+'位';
           const df=e.old.rank-p.rank, mv=d.querySelector('.mv'); if(qi>0&&df){mv.textContent=(df>0?'▲':'▼')+Math.abs(df);mv.className='mv '+(df>0?'up':'dn')}
-          d.querySelector('.s').textContent=p.score+'点';
-          countUp(d.querySelector('.t'),e.old.time,p.time,v=>sec(v)+'秒',1000); }); },1300);
+          countUp(d.querySelector('.s'),e.old.score,p.score,v=>Math.round(v)+'pt',1100);
+          const g=p.lastQ===qi&&p.correct?p.gain:0; d.querySelector('.t').textContent=g?'+'+g:''; }); },1300);
     }
     $('next').textContent=last?'結果発表へ（Space）':'次の問題へ（Space）';
   }else if(ph==='final'){
@@ -551,13 +554,13 @@ function render(){
     const st=finalShown;
     $('final').classList.toggle('list',st>=4); $('fintitle').textContent=st>=4?'最終順位':'結果発表';
     [['.p3',2,1],['.p2',1,2],['.p1',0,3]].forEach(([sel,idx,need])=>{const el=document.querySelector(sel),p=arr[idx];
-      el.querySelector('.nm').textContent=p?p.name:'—'; el.querySelector('.sc').textContent=p?`${p.score}点・${sec(p.time)}秒`:'';
+      el.querySelector('.nm').textContent=p?p.name:'—'; el.querySelector('.sc').textContent=p?`${p.score}pt`:'';
       el.classList.toggle('on',st>=need)});
     const FL=$('flist');
     if(st>=4&&FL.dataset.k!==String(arr.length)){FL.dataset.k=String(arr.length);FL.innerHTML='';const n3=Math.min(arr.length,18);FL.style.gridTemplateRows=`repeat(${Math.max(1,Math.ceil(n3/2))},auto)`;
       arr.slice(0,18).forEach((p,i)=>{const d=document.createElement('div');d.className='row'+(p.rank<=3?' r'+p.rank:'');d.style.animationDelay=(i*0.07)+'s';
         d.innerHTML='<span class="r"></span><span class="nm"></span><span class="tm"></span><span class="s"></span><span class="t"></span>';
-        d.children[0].textContent=p.rank+'位';d.children[1].textContent=p.name;d.children[2].textContent=teams[p.team-1]||'';d.children[3].textContent=p.score+'点';d.children[4].textContent=sec(p.time)+'秒';FL.appendChild(d)});}
+        d.children[0].textContent=p.rank+'位';d.children[1].textContent=p.name;d.children[2].textContent=teams[p.team-1]||'';d.children[3].textContent=p.score+'pt';d.children[4].textContent='';FL.appendChild(d)});}
     if(st<4) FL.dataset.k='';
     $('next').textContent=real<3?`${3-real}位を発表（Space）`:real<4?'全員の最終順位を見る（Space）':'メニューに戻る';
   }
@@ -567,7 +570,7 @@ function tick(){
   if(state&&state.phase==='question'){
     const now=Store.now(), pre=state.startAt-now, left=state.q.limit*1000-(now-state.startAt);
     const c3=$('count3'), LQ=questions[state.qIndex]; c3.style.display=pre>0?'flex':'none'; c3.classList.toggle('isb',!!state.q.bonus);
-    if(pre>0){c3.querySelector('.p').textContent=(LQ&&LQ.period)||'';c3.querySelector('.a').textContent=`第${state.qIndex+1}問`;const s=Math.ceil(pre/1000);c3.querySelector('.b').textContent=Math.min(3,s);if(s!==lastSec){lastSec=s;SFX.count();const bb=c3.querySelector('.b');bb.classList.remove('pop');void bb.offsetWidth;bb.classList.add('pop')}}
+    if(pre>0){c3.querySelector('.p').textContent='';c3.querySelector('.a').textContent=`第${state.qIndex+1}問`;const s=Math.min(3,Math.ceil(pre/1000));c3.querySelector('.b').textContent=s;if(s!==lastSec){lastSec=s;SFX.count();const bb=c3.querySelector('.b');bb.classList.remove('pop');void bb.offsetWidth;bb.classList.add('pop')}}
     else if(lastSec!==0){lastSec=0;SFX.start()}
     if(LQ&&LQ.img){const p=Math.max(0,Math.min(1,(now-state.startAt)/(state.q.limit*850)));
       $('qimg').style.transformOrigin=LQ.zoom[0]+'% '+LQ.zoom[1]+'%'; $('qimg').style.transform='scale('+Math.pow(LQ.zoom[2],1-p).toFixed(4)+')';}
