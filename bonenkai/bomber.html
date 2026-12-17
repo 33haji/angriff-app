@@ -43,6 +43,11 @@ html,body{margin:0;height:100%;background:#1c1512;font-family:"Hiragino Sans","N
 #editor .row{display:flex;gap:8px;justify-content:flex-end}
 #editor button{padding:9px 16px;border-radius:8px;border:0;background:#d8352a;color:#fff;font-weight:700;cursor:pointer}
 #editor button.sub{background:#888}
+
+/* 全画面のときは下のバーを隠す（画面の一番下にマウスを持っていくと出る） */
+html:fullscreen #wrap{inset:0}
+html:fullscreen #bar{opacity:0;z-index:15;transition:opacity .2s}
+html:fullscreen #bar:hover{opacity:1}
 </style>
 </head>
 <body>
@@ -179,7 +184,7 @@ addEventListener('keydown',e=>{
   else if(/^[0-9]$/.test(e.key)&&!covered){const i=e.key==='0'?9:+e.key-1; if(i<questions[qi].items.length) toggle(i)}
 });
 function scale(){const w=$('wrap');const s=Math.min(w.clientWidth/1600,w.clientHeight/900);$('stage').style.transform=`scale(${s})`}
-addEventListener('resize',scale); scale(); render();
+addEventListener('resize',scale); document.addEventListener('fullscreenchange',()=>setTimeout(scale,50)); scale(); render();
 </script>
 </body>
 </html>

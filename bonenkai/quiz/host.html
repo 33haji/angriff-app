@@ -212,6 +212,11 @@ h1{margin:0;font-size:64px;font-weight:900}
 #picker{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:30;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff}
 #picker.show{display:flex}#picker img{max-width:90vw;max-height:72vh;cursor:crosshair}
 #picker button{padding:10px 18px;border-radius:8px;border:0;background:#1f8a4c;color:#fff;font-weight:700}
+
+/* 全画面のときは下のバーを隠す（画面の一番下にマウスを持っていくと出る） */
+html:fullscreen #wrap{inset:0}
+html:fullscreen #bar{opacity:0;z-index:15;transition:opacity .2s}
+html:fullscreen #bar:hover{opacity:1}
 </style>
 </head>
 <body>
@@ -742,7 +747,7 @@ $('save').onclick=async()=>{const p=parse($('src').value); if(!p.length){$('save
 const join=new URL('./',location.href); if(Store.room!=='angriff') join.searchParams.set('room',Store.room);
 $('url').textContent=join.href; try{const q=qrcode(0,'M');q.addData(join.href);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:8,margin:0});const g=$('qr').firstChild;g.setAttribute('width',280);g.setAttribute('height',280);g.style.display='block'}catch(e){$('qr').textContent='QRを表示できません'}
 function scale(){const w=$('wrap');$('stage').style.transform=`scale(${Math.min(w.clientWidth/1600,w.clientHeight/900)})`}
-addEventListener('resize',scale); scale(); tick();
+addEventListener('resize',scale); document.addEventListener('fullscreenchange',()=>setTimeout(scale,50)); scale(); tick();
 </script>
 </body>
 </html>
