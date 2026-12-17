@@ -91,7 +91,7 @@ function render(){
   if(ph==='question'){
     const done=answeredQ===state.qIndex;
     if(done){$('waitmsg').textContent='回答しました！';$('waitsub').textContent='結果発表をお待ちください';show('wait');return}
-    $('qhead').textContent=`第${state.qIndex+1}問`+(state.q.bonus?'（ボーナス2倍）':'');
+    $('qhead').textContent=(state.q.label||`第${state.qIndex+1}問`)+(state.q.bonus?'（ボーナス2倍）':'');
     const c=$('choices');
     if(c.dataset.q!==String(state.qIndex)+'-'+state.startAt){c.dataset.q=state.qIndex+'-'+state.startAt;c.innerHTML='';
       state.q.choices.forEach((t,i)=>{const b=document.createElement('button');b.className='c'+i;b.innerHTML='<b></b><span></span>';b.firstChild.textContent=LET[i];b.lastChild.textContent=t;b.onclick=()=>answer(i);c.appendChild(b)});}
@@ -99,8 +99,8 @@ function render(){
   }else if(ph==='reveal'||ph==='fastest'){
     const ok=me.lastQ===state.qIndex&&me.correct;
     $('mark').textContent=ok?'正解！':'ざんねん'; $('mark').className='result '+(ok?'ok':'ng');
-    $('gain').textContent=ok?`+${me.gain||0}pt（${(me.lastT/1000).toFixed(2)}秒）`:(answeredQ===state.qIndex||me.lastQ===state.qIndex?'':'時間切れ');
-    const r=myRank(); $('rank').textContent=r?`現在 ${r.rank}位 / ${r.total}人`:''; show('res');
+    $('gain').textContent=state.q&&state.q.practice?(me.lastQ===state.qIndex?'回答が届いています！（例題なので得点なし）':'回答が届いていません'):ok?`+${me.gain||0}pt（${(me.lastT/1000).toFixed(2)}秒）`:(answeredQ===state.qIndex||me.lastQ===state.qIndex?'':'時間切れ');
+    const r=myRank(); $('rank').textContent=state.q&&state.q.practice?'このあと本番スタート！':r?`現在 ${r.rank}位 / ${r.total}人`:''; show('res');
   }else if(ph==='bonus'){
     $('waitmsg').textContent='次はボーナス問題！'; $('waitsub').textContent='正解でポイント2倍'; show('wait');
   }else if(ph==='ranking'){
@@ -123,7 +123,7 @@ function tick(){
     const waiting=Store.now()<state.startAt;
     document.querySelector('#bar i').style.width=Math.max(0,Math.min(100,left/(state.q.limit*10)))+'%';
     $('choices').style.visibility=waiting?'hidden':'visible';
-    const bx=state.q.bonus?'（ボーナス2倍）':''; if(waiting) $('qhead').textContent=`第${state.qIndex+1}問${bx}　まもなく…`; else $('qhead').textContent=`第${state.qIndex+1}問${bx}`;
+    const bx=state.q.bonus?'（ボーナス2倍）':''; const lb=state.q.label||`第${state.qIndex+1}問`; if(waiting) $('qhead').textContent=`${lb}${bx}　まもなく…`; else $('qhead').textContent=`${lb}${bx}`;
   }
   requestAnimationFrame(tick);
 }

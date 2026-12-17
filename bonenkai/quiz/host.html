@@ -278,6 +278,7 @@ Q. 問題文
 T 20                      ← 制限時間（秒）。省略すると10秒
 EX 解説文                 ← 正解発表のときに下に出るひとこと（省略可）
 BONUS                     ← ボーナス問題（正解でポイント2倍。直前に予告画面が出る）
+例題                      ← 動作確認用の例題（得点なし・番号に数えない・正解発表のあと本番の第1問へ）
 IMG 画像名 / ZOOM 50 30 8 ← アップから引いていく画像問題（下の画像をクリックで挿入）
 ZOOM 50 40 4（IMGなし）     ← 写真の選択肢がそれぞれアップから引いていく。写真ごとの位置は「| 画像名 @ 40 30」
 （問題と問題の間は空行を1行あける）</pre>
@@ -337,6 +338,7 @@ function parse(text){
       else if(m=l.match(/^ZOOM\s+([\d.]+)[\s,]+([\d.]+)(?:[\s,]+([\d.]+))?/i)) {q.zoom=[+m[1],+m[2],Math.max(1,+(m[3]||8))];q.zset=true}
       else if(m=l.match(/^EX\s+(.+)/i)) q.ex=m[1];
       else if(/^BONUS\b/i.test(l)) q.bonus=true;
+      else if(/^(PRACTICE|例題)\s*$/i.test(l)) q.practice=true;
       else if(m=l.match(/^([*＊\-－ー・])\s*(.*)/)){ if(/[*＊]/.test(m[1])) q.correct=q.choices.length;
         const i=m[2].search(/[|｜]/); q.choices.push((i<0?m[2]:m[2].slice(0,i)).trim().replace(/\s*\\n\s*/g,'\n')); let ci=i<0?'':m[2].slice(i+1).trim(), cz=null;
         const zm=ci.match(/^(.*?)\s*[@＠]\s*([\d.]+)[\s,]+([\d.]+)(?:[\s,]+([\d.]+))?\s*$/); if(zm){ci=zm[1].trim();cz=[+zm[2],+zm[3],zm[4]?Math.max(1,+zm[4]):0]}
@@ -350,6 +352,10 @@ function parse(text){
 }
 const BQ=window.QUIZ_QUESTIONS, DEF=BQ?BQ.text:SAMPLE;
 if(BQ&&localStorage.getItem('angriff-quiz-qver')!==BQ.version){if(localStorage.getItem(QK))localStorage.setItem(QK+'-backup',localStorage.getItem(QK));localStorage.removeItem(QK);localStorage.setItem('angriff-quiz-qver',BQ.version)}
+// 一度だけ：司会PCに保存済みの問題（ズーム調整など）を残したまま、先頭に例題を足す
+const PRACTICE_BLOCK="Q. 【例題】Angriffのキャラ「あんぐ」の体に入っていない色は？\n- 赤\n- 緑\n- 白\n* 青\n例題\nT 15\nEX 動作確認の例題なのでポイントは入りません。全員の回答が届いたら本番スタート！";
+if(localStorage.getItem(QK)&&!localStorage.getItem('angriff-quiz-mig-practice')&&!/^\s*(PRACTICE|例題)\s*$/im.test(localStorage.getItem(QK))) localStorage.setItem(QK,PRACTICE_BLOCK+'\n\n'+localStorage.getItem(QK));
+localStorage.setItem('angriff-quiz-mig-practice','1');
 let questions=parse(localStorage.getItem(QK)||DEF); if(!questions.length) questions=parse(DEF);
 const teams=[]; // 個人戦のためチームなし
 let state=null, players={}, answers={}, busy=false, loaded=false;
@@ -430,7 +436,7 @@ async function goQ(i){ if(questions[i]&&questions[i].bonus&&state.phase!=='bonus
 async function startQ(i){
   const Q=questions[i];
   await Store.set('state',{phase:'question',qIndex:i,total:questions.length,teams,epoch:state.epoch||0,
-    q:{text:Q.text,choices:Q.choices.map((c,k)=>c||('写真'+(k+1))),limit:Q.limit,bonus:!!Q.bonus},startAt:Store.now()+3000});
+    q:{text:Q.text,choices:Q.choices.map((c,k)=>c||('写真'+(k+1))),limit:Q.limit,bonus:!!Q.bonus,practice:!!Q.practice,label:qLabel(i)},startAt:Store.now()+3000});
 }
 async function reveal(){
   if(busy||!state||state.phase!=='question') return; busy=true;
@@ -439,8 +445,8 @@ async function reveal(){
     const counts=Q.choices.map(()=>0),upd={},lim=Q.limit*1000;
     for(const id in players){const a=ans[id]; if(!a) continue; counts[a.c]=(counts[a.c]||0)+1;
       const ok=a.c===Q.correct, t=Math.min(a.t,lim);
-      const pt=ok?Math.round(1000*(1-(t/lim)/2))*(Q.bonus?2:1):0; upd[id+'/gain']=pt;
-      upd[id+'/score']=(players[id].score||0)+pt; upd[id+'/time']=(players[id].time||0)+(ok?t:0);
+      const pt=ok&&!Q.practice?Math.round(1000*(1-(t/lim)/2))*(Q.bonus?2:1):0; upd[id+'/gain']=pt;
+      upd[id+'/score']=(players[id].score||0)+pt; upd[id+'/time']=(players[id].time||0)+(ok&&!Q.practice?t:0);
       upd[id+'/correct']=ok; upd[id+'/lastQ']=qi; upd[id+'/lastT']=t;}
     if(Object.keys(upd).length) await Store.update('players',upd);
     await Store.update('state',{phase:'reveal',correct:Q.correct,counts});
@@ -454,7 +460,7 @@ async function next(){
   if(ph==='lobby'){ if(Object.keys(players).length) await goQ(0); }
   else if(ph==='bonus') await startQ(state.nextQ);
   else if(ph==='question'){ if(Store.now()>state.startAt) await reveal(); }
-  else if(ph==='reveal') await Store.update('state',{phase:'fastest'});
+  else if(ph==='reveal'){ if(questions[state.qIndex]&&questions[state.qIndex].practice){ if(state.qIndex+1<questions.length) await goQ(state.qIndex+1); else await Store.update('state',{phase:'final',finalStep:0}); } else await Store.update('state',{phase:'fastest'}); }
   else if(ph==='fastest') await Store.update('state',{phase:'ranking'});
   else if(ph==='ranking'){ if(state.qIndex+1<questions.length) await goQ(state.qIndex+1); else await Store.update('state',{phase:'final',finalStep:0}); }
   else if(ph==='final'){ if(finalTimer) return; if((state.finalStep||0)<4) await Store.update('state',{finalStep:(state.finalStep||0)+1}); else location.href='../index.html'; }
@@ -486,12 +492,14 @@ function vtext(el,text,max,min){
 }
 function fitQ(el,text){ el.innerHTML='<span></span>'; const sp=el.firstChild; sp.textContent=text;
   for(let fs=64;fs>=28;fs-=2){ el.style.fontSize=fs+'px'; if(sp.scrollHeight<=el.clientHeight-4) break; } }
+// 「例題」は番号に数えない（第1問は例題の次から）
+function qLabel(i){ const Q=questions[i]; if(Q&&Q.practice) return '例題'; let n=0; for(let k=0;k<=i&&k<questions.length;k++) if(!questions[k].practice) n++; return `第${n}問`; }
 const COLORS=['c0','c1','c2','c3'];
 let optsKey=''; const seenChips=new Set();
 function renderQuestion(ph){
   show('question'); const Q=state.q, LQ=questions[state.qIndex]||{cimgs:[]};
   $('question').classList.toggle('hasimg',!!LQ.img); $('question').classList.toggle('isbonus',!!state.q.bonus); setImg(LQ);
-  $('qno').textContent=`第${state.qIndex+1}問`;
+  $('qno').textContent=qLabel(state.qIndex);
   const key=state.qIndex+'|'+state.startAt+'|'+ph+'|'+JSON.stringify(state.counts||0);
   if(key===optsKey) return; optsKey=key;
   fitQ($('qtext'),Q.text);
@@ -548,10 +556,10 @@ function render(){
     $('next').textContent='クイズ開始（Space）';
   }else if(ph==='question'||ph==='reveal'){
     renderQuestion(ph);
-    $('next').textContent=ph==='reveal'?'早押しベスト10へ（Space）':'締め切って正解発表（Space）';
+    $('next').textContent=ph==='reveal'?(questions[state.qIndex]&&questions[state.qIndex].practice?'本番の第1問へ（Space）':'早押しベスト10へ（Space）'):'締め切って正解発表（Space）';
   }else if(ph==='fastest'){
     show('fastest'); const F=$('frows'), key='f'+state.qIndex;
-    $('ftitle').textContent=`第${state.qIndex+1}問`;
+    $('ftitle').textContent=qLabel(state.qIndex);
     if(F.dataset.k!==key){F.dataset.k=key;F.innerHTML='';
       const arr=Object.values(players).filter(p=>p.lastQ===state.qIndex&&p.correct).sort((a,b)=>a.lastT-b.lastT).slice(0,10);
       $('fnone').style.display=arr.length?'none':'block';
@@ -564,7 +572,7 @@ function render(){
     $('next').textContent='総合ランキングへ（Space）';
   }else if(ph==='ranking'){
     show('ranking'); const last=state.qIndex+1>=state.total;
-    $('rtitle').textContent=`総合ランキング（第${state.qIndex+1}問まで）`;
+    $('rtitle').textContent=`総合ランキング（${qLabel(state.qIndex)}まで）`;
     const R=$('rows'), key=state.qIndex+':'+Object.keys(players).length;
     if(R.dataset.k!==key){ R.dataset.k=key; R.innerHTML='';
       const qi=state.qIndex, now=withRank(sorted());
@@ -616,7 +624,7 @@ function tick(){
   if(state&&state.phase==='question'){
     const now=Store.now(), pre=state.startAt-now, left=state.q.limit*1000-(now-state.startAt);
     const c3=$('count3'), LQ=questions[state.qIndex]; c3.style.display=pre>0?'flex':'none'; c3.classList.toggle('isb',!!state.q.bonus);
-    if(pre>0){c3.querySelector('.p').textContent='';c3.querySelector('.a').textContent=`第${state.qIndex+1}問`;const s=Math.min(3,Math.ceil(pre/1000));c3.querySelector('.b').textContent=s;if(s!==lastSec){lastSec=s;SFX.count();const bb=c3.querySelector('.b');bb.classList.remove('pop');void bb.offsetWidth;bb.classList.add('pop')}}
+    if(pre>0){c3.querySelector('.p').textContent='';c3.querySelector('.a').textContent=qLabel(state.qIndex)+(questions[state.qIndex]&&questions[state.qIndex].practice?'（得点なし）':'');const s=Math.min(3,Math.ceil(pre/1000));c3.querySelector('.b').textContent=s;if(s!==lastSec){lastSec=s;SFX.count();const bb=c3.querySelector('.b');bb.classList.remove('pop');void bb.offsetWidth;bb.classList.add('pop')}}
     else if(lastSec!==0){lastSec=0;SFX.start()}
     if(LQ&&LQ.img){const p=Math.max(0,Math.min(1,(now-state.startAt)/(state.q.limit*850)));
       $('qimg').style.transformOrigin=LQ.zoom[0]+'% '+LQ.zoom[1]+'%'; $('qimg').style.transform='scale('+Math.pow(LQ.zoom[2],1-p).toFixed(4)+')';}
@@ -644,7 +652,7 @@ function buildPreview(i,W){
   const v=document.createElement('div'); v.className='pview'+(LQ.img?' hasimg':'')+(LQ.bonus?' isbonus':''); st.appendChild(v);
   v.innerHTML='<div id="main"><div id="imgbox"><img id="qimg" alt=""></div><div id="opts"></div></div><div id="qpanel"><div><div class="qm">Q</div><div id="qno"></div></div><div id="qtext"></div><div id="bbadge">ボーナス<br>2倍</div><div id="ansc"></div><div id="timer"></div></div>';
   const q=s=>v.querySelector(s), miss=[];
-  q('#qno').textContent=`第${i+1}問`; q('#ansc').textContent=`回答 0/0`; q('#timer').textContent=LQ.limit;
+  q('#qno').textContent=qLabel(i); q('#ansc').textContent=`回答 0/0`; q('#timer').textContent=LQ.limit;
   const o=q('#opts'), n=LQ.choices.length;
   o.style.gridTemplateColumns=LQ.img?`repeat(${n},1fr)`:(n===3?'repeat(3,1fr)':'1fr 1fr');
   o.style.gridTemplateRows=(LQ.img||n<4)?'1fr':'1fr 1fr';
@@ -661,7 +669,7 @@ function buildPreview(i,W){
   if(LQ.cz) czApply(o,LQ,0);
   const c=document.createElement('div'); c.className='pcap';
   function cap(){ c.innerHTML=''; const add=(cls,t)=>{const s=document.createElement('span');s.className=cls;s.textContent=t;c.appendChild(s)};
-    add('pt',`第${i+1}問　制限${LQ.limit}秒`); if(LQ.bonus) add('pb','　ボーナス2倍');
+    add('pt',`${qLabel(i)}　制限${LQ.limit}秒`); if(LQ.practice) add('pb','　動作確認用・得点なし'); if(LQ.bonus) add('pb','　ボーナス2倍');
     if(LQ.img) add('',`　ズーム開始の見え方（${LQ.zoom[2]}倍）`); if(LQ.cz) add('',`　写真はズーム開始の見え方（${LQ.czoom.map(z=>z[2]).join('・')}倍）`);
     c.appendChild(document.createElement('br')); add('pans',`正解：${LQ.correct+1} ${(LQ.choices[LQ.correct]||'').replace(/\n/g,'')}`);
     if(LQ.ex){c.appendChild(document.createElement('br'));add('pans','解説：'+LQ.ex)}
