@@ -353,7 +353,8 @@ function parse(text){
 const BQ=window.QUIZ_QUESTIONS, DEF=BQ?BQ.text:SAMPLE;
 if(BQ&&localStorage.getItem('angriff-quiz-qver')!==BQ.version){if(localStorage.getItem(QK))localStorage.setItem(QK+'-backup',localStorage.getItem(QK));localStorage.removeItem(QK);localStorage.setItem('angriff-quiz-qver',BQ.version)}
 // 一度だけ：司会PCに保存済みの問題（ズーム調整など）を残したまま、先頭に例題を足す
-const PRACTICE_BLOCK="Q. 【例題】Angriffのキャラ「あんぐ」の体に入っていない色は？\n- 赤\n- 緑\n- 白\n* 青\n例題\nT 15\nEX 動作確認の例題なのでポイントは入りません。全員の回答が届いたら本番スタート！";
+const PRACTICE_BLOCK="Q. 【例題】バレーボールの一般用の公式球は何号球？\n- 3号球\n- 4号球\n* 5号球\n- 6号球\n例題\nT 15\nEX 中学生以上は5号球（小学生は4号球）。例題なのでポイントは入りません。全員の回答が届いたら本番スタート！", OLD_PRACTICE="Q. 【例題】Angriffのキャラ「あんぐ」の体に入っていない色は？\n- 赤\n- 緑\n- 白\n* 青\n例題\nT 15\nEX 動作確認の例題なのでポイントは入りません。全員の回答が届いたら本番スタート！";
+if((localStorage.getItem(QK)||'').includes(OLD_PRACTICE)) localStorage.setItem(QK,localStorage.getItem(QK).replace(OLD_PRACTICE,PRACTICE_BLOCK));
 if(localStorage.getItem(QK)&&!localStorage.getItem('angriff-quiz-mig-practice')&&!/^\s*(PRACTICE|例題)\s*$/im.test(localStorage.getItem(QK))) localStorage.setItem(QK,PRACTICE_BLOCK+'\n\n'+localStorage.getItem(QK));
 localStorage.setItem('angriff-quiz-mig-practice','1');
 let questions=parse(localStorage.getItem(QK)||DEF); if(!questions.length) questions=parse(DEF);
