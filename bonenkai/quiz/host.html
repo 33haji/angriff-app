@@ -184,7 +184,7 @@ h1{margin:0;font-size:64px;font-weight:900}
 #bonus .s3{position:relative;margin-top:24px;font-size:64px;font-weight:900;color:#fff;background:#e0261b;border:6px solid #fff;box-shadow:0 0 0 5px #2b2320;border-radius:20px;padding:6px 40px;animation:bin .6s .8s cubic-bezier(.2,1.8,.4,1) both}
 @keyframes bin{from{transform:scale(.2);opacity:0}}
 @keyframes throb{to{transform:scale(1.07)}}
-#bbadge{position:absolute;left:50%;top:-14px;margin-left:-110px;z-index:6;display:none;background:#ffe24a;color:#b8221a;font-weight:900;font-size:34px;border:5px solid #b8221a;border-radius:14px;padding:0 18px;transform:rotate(-6deg);animation:throb .6s infinite alternate}
+#bbadge{display:none;flex:none;background:#ffe24a;color:#b8221a;font-weight:900;font-size:26px;line-height:1.15;text-align:center;border:4px solid #b8221a;border-radius:12px;padding:4px 12px;white-space:nowrap}
 .isbonus #bbadge{display:block}
 .isbonus #qpanel{border-color:#e08a00;box-shadow:0 0 0 5px #ffcc1f}
 #count3 .bx{font-size:56px;font-weight:900;color:#ffe24a;background:#e0261b;border-radius:16px;padding:2px 28px;margin-bottom:10px;display:none}
@@ -229,12 +229,12 @@ h1{margin:0;font-size:64px;font-weight:900}
   </div>
   <div class="view" id="question">
     <div id="period"></div>
-    <div id="main"><div id="bbadge">ポイント2倍</div>
+    <div id="main">
       <div id="imgbox"><img id="qimg" alt=""></div>
       <div id="opts"></div>
       <div id="telop"><div id="thead"></div><span id="tnote"></span></div>
     </div>
-    <div id="qpanel"><div><div class="qm">Q</div><div id="qno"></div></div><div id="qtext"></div><div id="ansc"></div><div id="timer"></div></div>
+    <div id="qpanel"><div><div class="qm">Q</div><div id="qno"></div></div><div id="qtext"></div><div id="bbadge">ボーナス<br>2倍</div><div id="ansc"></div><div id="timer"></div></div>
     <div id="count3"><div class="bx">ボーナス問題 ポイント2倍</div><div class="p"></div><div class="a"></div><div class="b"></div></div>
   </div>
   <div class="view" id="bonus"><div class="rays"></div><div class="s1">次の問題は…</div><div class="s2">ボーナス問題</div><div class="s3">正解でポイント2倍！</div></div>
@@ -637,7 +637,7 @@ function buildPreview(i,W){
   const LQ=W||questions[i], box=document.createElement('div'); box.className='pbox';
   const st=document.createElement('div'); st.className='pstage'; box.appendChild(st);
   const v=document.createElement('div'); v.className='pview'+(LQ.img?' hasimg':'')+(LQ.bonus?' isbonus':''); st.appendChild(v);
-  v.innerHTML='<div id="main"><div id="bbadge">ポイント2倍</div><div id="imgbox"><img id="qimg" alt=""></div><div id="opts"></div></div><div id="qpanel"><div><div class="qm">Q</div><div id="qno"></div></div><div id="qtext"></div><div id="ansc"></div><div id="timer"></div></div>';
+  v.innerHTML='<div id="main"><div id="imgbox"><img id="qimg" alt=""></div><div id="opts"></div></div><div id="qpanel"><div><div class="qm">Q</div><div id="qno"></div></div><div id="qtext"></div><div id="bbadge">ボーナス<br>2倍</div><div id="ansc"></div><div id="timer"></div></div>';
   const q=s=>v.querySelector(s), miss=[];
   q('#qno').textContent=`第${i+1}問`; q('#ansc').textContent=`回答 0/0`; q('#timer').textContent=LQ.limit;
   const o=q('#opts'), n=LQ.choices.length;
