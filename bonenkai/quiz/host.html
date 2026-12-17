@@ -33,7 +33,7 @@ h1{margin:0;font-size:64px;font-weight:900}
 #opts{position:absolute;inset:0;display:grid;gap:16px}
 .opt{position:relative;border-radius:20px;border:6px solid #fff;box-shadow:0 0 0 4px #2b2320;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;text-align:center;line-height:1.2;padding:16px}
 .opt .no{position:absolute;left:12px;top:12px;width:66px;height:66px;border-radius:50%;background:#fff;color:#2b2320;font-size:44px;display:flex;align-items:center;justify-content:center;border:4px solid #2b2320;z-index:2;font-style:normal}
-.opt .tx{font-size:58px;padding:0 20px}
+.opt .tx{font-size:58px;padding:0 20px;white-space:pre-line}
 .opt.pic{background:#1c1512!important;padding:0;align-items:stretch}
 .opt.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .opt.pic .tx{position:absolute;left:0;right:0;bottom:0;padding:8px 110px 8px 16px;font-size:38px;color:#2b2320;background:rgba(255,255,255,.93);border-top:4px solid #2b2320}
@@ -58,7 +58,7 @@ h1{margin:0;font-size:64px;font-weight:900}
 #qpanel{position:absolute;left:28px;right:28px;top:26px;height:176px;border-radius:20px;background:#fff7ef;border:5px solid #2b2320;display:flex;flex-direction:row;align-items:center;gap:22px;padding:10px 18px 10px 22px}
 #qpanel .qm{width:84px;height:84px;border-radius:50%;background:#1f8a4c;color:#fff;font-size:58px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
 #qtext{flex:1;height:100%;font-weight:900;overflow:hidden;min-width:0;display:flex;align-items:center;line-height:1.25;color:#2b2320}
-#qtext span{display:block;width:100%}
+#qtext span{display:block;width:100%;white-space:pre-line}
 #qno{flex:none;font-size:26px;font-weight:900;color:#1f8a4c;text-align:center;line-height:1.1}
 .vt{display:flex;flex-direction:row-reverse;justify-content:center;align-items:flex-start;height:100%;gap:.16em}
 .vt .col{display:flex;flex-direction:column;align-items:center}
@@ -130,6 +130,10 @@ h1{margin:0;font-size:64px;font-weight:900}
 #pbig{flex-direction:column;gap:10px}
 #pbig .pbox{width:min(96vw,calc(88vh*16/9))}
 .phint{color:#fff;font-size:16px;font-weight:700}
+.pctl{display:flex;align-items:center;gap:8px;background:#2b2320;color:#fff;font-weight:800;font-size:16px;padding:8px 14px;border-radius:10px;cursor:default}
+.pctl input{width:70px;font-size:16px;padding:4px 6px;border-radius:6px;border:0}.pctl select{font-size:15px;padding:4px;border-radius:6px}
+.pctl button{background:#1f8a4c;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:800}.pctl .zsave{background:#d8352a}
+.pctl .zmsg{min-width:90px;color:#9fe3b5}.pctl .zmsg.dirty{color:#ffe24a}
 .pview.playing .opt .n.am{visibility:hidden}
 /* fx */
 #fx{position:absolute;inset:0;z-index:9;pointer-events:none}
@@ -265,6 +269,7 @@ h1{margin:0;font-size:64px;font-weight:900}
 Q. 問題文
 * 正解の選択肢            ← 選択肢は2〜4個。書いた順に 1〜4 で表示
 - 不正解の選択肢 | 画像名  ← 「| 画像名」を付けると写真つきの選択肢になる
+選択肢や問題文の「\n」の位置で改行（例：- 心を奪われる\nほど魅力的）
 T 20                      ← 制限時間（秒）。省略すると10秒
 EX 解説文                 ← 正解発表のときに下に出るひとこと（省略可）
 BONUS                     ← ボーナス問題（正解でポイント2倍。直前に予告画面が出る）
@@ -320,7 +325,7 @@ function parse(text){
     let L=b.split('\n').map(s=>s.trim()).filter(Boolean);
     while(L.length&&/^[#＃]/.test(L[0])) period=L.shift().replace(/^[#＃]+\s*/,'');
     if(!L.length) return;
-    const q={period,text:L.shift().replace(/^Q[.．:：]?\s*/i,''),choices:[],cimgs:[],correct:-1,limit:10,img:'',zoom:[50,50,8],zset:false,czoom:[],ex:'',bonus:false};
+    const q={period,text:L.shift().replace(/^Q[.．:：]?\s*/i,'').replace(/\\n/g,'\n'),choices:[],cimgs:[],correct:-1,limit:10,img:'',zoom:[50,50,8],zset:false,czoom:[],ex:'',bonus:false};
     L.forEach(l=>{let m;
       if(m=l.match(/^T\s*(\d+)$/i)) q.limit=Math.max(3,+m[1]);
       else if(m=l.match(/^IMG\s+(.+)/i)) q.img=m[1].trim();
@@ -328,7 +333,7 @@ function parse(text){
       else if(m=l.match(/^EX\s+(.+)/i)) q.ex=m[1];
       else if(/^BONUS\b/i.test(l)) q.bonus=true;
       else if(m=l.match(/^([*＊\-－ー・])\s*(.*)/)){ if(/[*＊]/.test(m[1])) q.correct=q.choices.length;
-        const i=m[2].search(/[|｜]/); q.choices.push((i<0?m[2]:m[2].slice(0,i)).trim()); let ci=i<0?'':m[2].slice(i+1).trim(), cz=null;
+        const i=m[2].search(/[|｜]/); q.choices.push((i<0?m[2]:m[2].slice(0,i)).trim().replace(/\s*\\n\s*/g,'\n')); let ci=i<0?'':m[2].slice(i+1).trim(), cz=null;
         const zm=ci.match(/^(.*?)\s*[@＠]\s*([\d.]+)[\s,]+([\d.]+)(?:[\s,]+([\d.]+))?\s*$/); if(zm){ci=zm[1].trim();cz=[+zm[2],+zm[3],zm[4]?Math.max(1,+zm[4]):0]}
         q.cimgs.push(ci); q.czoom.push(cz); }});
     // 写真選択肢のズームアウト：IMG なしで ZOOM 行がある、または選択肢に「@ x y」がある問題
@@ -498,7 +503,7 @@ function renderQuestion(ph){
     if(ph==='reveal') countUp(d.querySelector('.n'),0,(state.counts||[])[i]||0,v=>Math.round(v),1000);
   });
   const tl=$('telop'); tl.className='';
-  if(ph==='reveal'){ $('thead').innerHTML='正解は <b></b>'; $('thead').querySelector('b').textContent=`${state.correct+1}　${LQ.choices?LQ.choices[state.correct]:''}`;
+  if(ph==='reveal'){ $('thead').innerHTML='正解は <b></b>'; $('thead').querySelector('b').textContent=`${state.correct+1}　${LQ.choices?LQ.choices[state.correct].replace(/\n/g,''):''}`;
     $('tnote').textContent=LQ.ex||''; void tl.offsetWidth; tl.className='on'; }
 }
 // テストモード：ダミー10人が自動で参加・回答する（事前検証用。このタブを開いている間だけ動く）
@@ -628,8 +633,8 @@ Store.on('answers',a=>{answers=a||{}});
 function czOrigin(im,z){ const W=im.clientWidth,H=im.clientHeight,nw=im.naturalWidth,nh=im.naturalHeight; if(!W||!H||!nw||!nh) return z[0]+'% '+z[1]+'%';
   const k=Math.min(W/nw,H/nh), rw=nw*k, rh=nh*k; return ((W-rw)/2+rw*z[0]/100).toFixed(1)+'px '+((H-rh)/2+rh*z[1]/100).toFixed(1)+'px'; }
 function czApply(root,LQ,p){ root.querySelectorAll('.opt.pic img').forEach(im=>{const z=LQ.czoom[+im.dataset.k]; if(!z) return; im.style.transformOrigin=czOrigin(im,z); im.style.transform='scale('+Math.pow(z[2],1-p).toFixed(4)+')'}) }
-function buildPreview(i){
-  const LQ=questions[i], box=document.createElement('div'); box.className='pbox';
+function buildPreview(i,W){
+  const LQ=W||questions[i], box=document.createElement('div'); box.className='pbox';
   const st=document.createElement('div'); st.className='pstage'; box.appendChild(st);
   const v=document.createElement('div'); v.className='pview'+(LQ.img?' hasimg':'')+(LQ.bonus?' isbonus':''); st.appendChild(v);
   v.innerHTML='<div id="main"><div id="bbadge">ポイント2倍</div><div id="imgbox"><img id="qimg" alt=""></div><div id="opts"></div></div><div id="qpanel"><div><div class="qm">Q</div><div id="qno"></div></div><div id="qtext"></div><div id="ansc"></div><div id="timer"></div></div>';
@@ -653,7 +658,7 @@ function buildPreview(i){
   function cap(){ c.innerHTML=''; const add=(cls,t)=>{const s=document.createElement('span');s.className=cls;s.textContent=t;c.appendChild(s)};
     add('pt',`第${i+1}問　制限${LQ.limit}秒`); if(LQ.bonus) add('pb','　ボーナス2倍');
     if(LQ.img) add('',`　ズーム開始の見え方（${LQ.zoom[2]}倍）`); if(LQ.cz) add('',`　写真はズーム開始の見え方（${LQ.czoom.map(z=>z[2]).join('・')}倍）`);
-    c.appendChild(document.createElement('br')); add('pans',`正解：${LQ.correct+1} ${LQ.choices[LQ.correct]||''}`);
+    c.appendChild(document.createElement('br')); add('pans',`正解：${LQ.correct+1} ${(LQ.choices[LQ.correct]||'').replace(/\n/g,'')}`);
     if(LQ.ex){c.appendChild(document.createElement('br'));add('pans','解説：'+LQ.ex)}
     if(miss.length){c.appendChild(document.createElement('br'));add('pw','⚠ 画像が未登録：'+[...new Set(miss)].join('、'))} }
   cap(); return {box,cap:c,fit:()=>fitQ(q('#qtext'),LQ.text)};
@@ -663,25 +668,59 @@ let pbigIdx=-1;
 function openList(){ const g=$('pgrid'); g.innerHTML=''; $('plist').classList.add('show');
   questions.forEach((_,i)=>{const P=buildPreview(i), card=document.createElement('div'); card.className='pcard';
     card.appendChild(P.box); card.appendChild(P.cap); g.appendChild(card); scaleBox(P.box); P.fit(); card.onclick=()=>openBig(i)}); }
-let pbigRaf=0;
+let pbigRaf=0, pW=null, pTg='img', pTimer=0;
 // 拡大表示：本番と同じ速さで残り秒数とズームアウトを再生する（スペースでもう一度、ゲームには影響しない）
-function openBig(i){ pbigIdx=i; const B=$('pbig'); B.innerHTML=''; B.classList.add('show'); const P=buildPreview(i); B.appendChild(P.box); scaleBox(P.box); P.fit();
-  const LQ=questions[i], v=P.box.querySelector('.pview'), im=v.querySelector('#qimg'), tm=v.querySelector('#timer'), o=v.querySelector('#opts'), lim=LQ.limit*1000;
-  const hint=document.createElement('div'); hint.className='phint'; hint.textContent='再生中… スペース：もう一度　←→：前後の問題　クリック/Esc：閉じる'; B.appendChild(hint);
-  v.classList.add('playing'); cancelAnimationFrame(pbigRaf); const t0=performance.now();
-  const step=()=>{ if(pbigIdx!==i||!B.classList.contains('show')) return; const el=performance.now()-t0, p=Math.max(0,Math.min(1,el/(LQ.limit*850)));
+// ズーム問題は下の欄で位置・倍率をその場で変えて確認でき、「問題に保存」で問題文に書き込む
+function openBig(i){ pbigIdx=i; pW=JSON.parse(JSON.stringify(questions[i])); pTg=pW.img?'img':'all'; const B=$('pbig'); B.innerHTML=''; B.classList.add('show');
+  B.appendChild(document.createElement('div')); const hint=document.createElement('div'); hint.className='phint'; B.appendChild(hint);
+  if(pW.img||pW.cz) B.appendChild(zoomCtl()); playBig(); }
+function playBig(){ const i=pbigIdx, LQ=pW, B=$('pbig'), P=buildPreview(i,LQ); B.replaceChild(P.box,B.firstChild); scaleBox(P.box); P.fit();
+  const v=P.box.querySelector('.pview'), im=v.querySelector('#qimg'), tm=v.querySelector('#timer'), o=v.querySelector('#opts'), lim=LQ.limit*1000, hint=B.children[1];
+  hint.textContent='再生中… スペース：もう一度　←→：前後の問題　周りをクリック/Esc：閉じる';
+  v.classList.add('playing'); cancelAnimationFrame(pbigRaf); const t0=performance.now(), box=P.box;
+  const step=()=>{ if(pbigIdx!==i||!B.classList.contains('show')||B.firstChild!==box) return; const el=performance.now()-t0, p=Math.max(0,Math.min(1,el/(LQ.limit*850)));
     if(LQ.img) im.style.transform='scale('+Math.pow(LQ.zoom[2],1-p).toFixed(4)+')';
     if(LQ.cz) czApply(o,LQ,p);
     const left=Math.max(0,Math.ceil((lim-el)/1000)); tm.textContent=left; tm.classList.toggle('hot',left<=5&&left>0);
-    if(el<lim) pbigRaf=requestAnimationFrame(step); else {v.classList.remove('playing'); hint.textContent='時間切れ（正解を表示中）　スペース：もう一度　←→：前後の問題　クリック/Esc：閉じる'} };
+    if(el<lim) pbigRaf=requestAnimationFrame(step); else {v.classList.remove('playing'); hint.textContent='時間切れ（正解を表示中）　スペース：もう一度　←→：前後の問題　周りをクリック/Esc：閉じる'} };
   pbigRaf=requestAnimationFrame(step); }
+function zoomCtl(){ const LQ=pW, d=document.createElement('div'); d.className='pctl';
+  d.innerHTML=(LQ.cz?'<select class="zt"><option value="all">全部の写真</option>'+LQ.cimgs.map((c,k)=>`<option value="${k}">写真${k+1}（${c}）</option>`).join('')+'</select>':'<b>ズーム</b>')+
+    '横<input class="zx" type="number" min="0" max="100" step="1">%　縦<input class="zy" type="number" min="0" max="100" step="1">%　倍率<input class="zk" type="number" min="1" max="40" step="0.5">倍'+
+    '<button class="zplay">▶ 再生</button><button class="zsave">問題に保存</button><span class="zmsg"></span>';
+  const q=c=>d.querySelector(c), cur=()=>pTg==='img'?LQ.zoom:LQ.czoom[pTg==='all'?0:+pTg];
+  const load=()=>{const z=cur();q('.zx').value=z[0];q('.zy').value=z[1];q('.zk').value=z[2]}; load();
+  if(LQ.cz){q('.zt').value=pTg; q('.zt').onchange=()=>{pTg=q('.zt').value;load()}}
+  const upd=()=>{ const z=[+q('.zx').value||0,+q('.zy').value||0,Math.max(1,+q('.zk').value||1)];
+    if(pTg==='img') LQ.zoom=z; else if(pTg==='all') LQ.czoom=LQ.czoom.map(()=>z.slice()); else LQ.czoom[+pTg]=z;
+    q('.zmsg').textContent='未保存'; q('.zmsg').className='zmsg dirty'; clearTimeout(pTimer); pTimer=setTimeout(playBig,350); };
+  ['.zx','.zy','.zk'].forEach(c=>q(c).oninput=upd);
+  q('.zplay').onclick=playBig;
+  q('.zsave').onclick=()=>{ const ok=saveZoom(pbigIdx,LQ,pTg); q('.zmsg').textContent=ok?'保存しました':'保存できませんでした'; q('.zmsg').className='zmsg'; if(ok) refreshList(); };
+  return d; }
+// 問題文（このPCに保存している内容）の該当問題の ZOOM 行・選択肢の「@ x y 倍率」を書き換える
+function saveZoom(i,LQ,tg){ const src=localStorage.getItem(QK)||DEF, parts=src.split(/(\n\s*\n)/); let qi=-1, pi=-1;
+  for(let j=0;j<parts.length;j+=2){ if(parse(parts[j]).length===1){ qi++; if(qi===i){pi=j;break} } }
+  if(pi<0) return false;
+  const L=parts[pi].split('\n'), f=z=>z.map(v=>+(+v).toFixed(1)).join(' ');
+  const setZ=z=>{ const line='ZOOM '+f(z), zi=L.findIndex(l=>/^\s*ZOOM\b/i.test(l)); if(zi>=0){L[zi]=line;return}
+    const ii=L.findIndex(l=>/^\s*IMG\b/i.test(l)); if(ii>=0){L.splice(ii+1,0,line);return}
+    const ei=L.findIndex(l=>/^\s*EX\b/i.test(l)); if(ei>=0) L.splice(ei,0,line); else L.push(line); };
+  const ch=L.map((l,j)=>/^\s*[*＊\-－ー・]/.test(l)?j:-1).filter(j=>j>=0);
+  if(tg==='img') setZ(LQ.zoom);
+  else if(tg==='all'){ setZ(LQ.czoom[0]); ch.forEach(j=>L[j]=L[j].replace(/\s*[@＠][^|｜]*$/,'')) }
+  else { const j=ch[+tg]; if(j==null) return false; L[j]=L[j].replace(/\s*[@＠][^|｜]*$/,'')+' @ '+f(LQ.czoom[+tg]) }
+  parts[pi]=L.join('\n'); const t=parts.join(''), P=parse(t); if(P.length!==questions.length) return false;
+  localStorage.setItem(QK,t); questions=P; optsKey=''; return true; }
+function refreshList(){ const y=$('pgrid').scrollTop; openList(); $('pgrid').scrollTop=y; }
 $('list').onclick=openList;
 $('pclose').onclick=()=>$('plist').classList.remove('show');
 $('pans').onclick=()=>{const h=$('plist').classList.toggle('hideans'); $('pbig').classList.toggle('hideans',h); $('pans').textContent=h?'正解：非表示':'正解：表示'; $('pans').classList.toggle('on',!h)};
-$('pbig').onclick=()=>{$('pbig').classList.remove('show');pbigIdx=-1};
+$('pbig').onclick=e=>{if(e&&e.target!==$('pbig'))return; $('pbig').classList.remove('show');pbigIdx=-1};
 addEventListener('resize',()=>document.querySelectorAll('#plist .pbox,#pbig .pbox').forEach(scaleBox));
 addEventListener('keydown',e=>{ if(!$('plist').classList.contains('show')) return;
-  if($('pbig').classList.contains('show')){ if(e.key==='ArrowRight'&&pbigIdx<questions.length-1) openBig(pbigIdx+1); else if(e.key==='ArrowLeft'&&pbigIdx>0) openBig(pbigIdx-1); else if(e.key==='Escape') $('pbig').onclick(); else if(e.key===' ') openBig(pbigIdx); }
+  if(/^(INPUT|SELECT)$/.test(e.target.tagName)&&e.key!=='Escape'){ e.stopImmediatePropagation(); return; }
+  if($('pbig').classList.contains('show')){ if(e.key==='ArrowRight'&&pbigIdx<questions.length-1) openBig(pbigIdx+1); else if(e.key==='ArrowLeft'&&pbigIdx>0) openBig(pbigIdx-1); else if(e.key==='Escape'){$('pbig').classList.remove('show');pbigIdx=-1} else if(e.key===' ') playBig(); }
   else if(e.key==='Escape') $('plist').classList.remove('show');
   e.stopImmediatePropagation(); e.preventDefault(); },true);
 $('next').onclick=next;
