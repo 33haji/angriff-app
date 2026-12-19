@@ -31,6 +31,7 @@ html,body{margin:0;height:100%;background:#1c1512;font-family:"Hiragino Sans","N
 #cover .n{font-size:190px;font-weight:900;color:#d8352a;line-height:1}
 #cover .s{font-size:40px;font-weight:700;color:#7a6a62;margin-top:30px}
 #cover.hide{display:none}
+#cover .lb{font-size:56px;font-weight:900;color:#2b2320;margin-top:16px}#cover .lb:empty{display:none}
 #bar{position:absolute;left:0;right:0;bottom:0;height:46px;background:#2b2320;display:flex;align-items:center;gap:8px;padding:0 10px;color:#bbb;font-size:13px}
 #bar button{background:#4a3d37;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
 #bar button:hover{background:#6a5850}
@@ -57,7 +58,7 @@ html:fullscreen #bar:hover{opacity:1}
   <div id="stage">
     <div id="grid"></div>
     <div id="banner"><div id="count"></div><div id="qtext"></div></div>
-    <div id="cover"><div class="n"></div><div class="s">タップ または スペースキーで問題オープン</div></div>
+    <div id="cover"><div class="n"></div><div class="lb"></div><div class="s">タップ または スペースキーで問題オープン</div></div>
   </div>
 </div>
 <div id="bar">
@@ -74,12 +75,14 @@ html:fullscreen #bar:hover{opacity:1}
 </div>
 <div id="editor"><div class="box">
   <b>問題の編集（このPCのブラウザに保存されます）</b>
-  <pre>Q. 問題文
+  <pre># チーム1・簡単     ← 先頭の「#」行は表紙に出る見出し（省略可）
+Q. 問題文
 ヒント | 答え      ← ヒントなしの問題は「答え」だけを書く
 （問題と問題の間は空行を1行あける）</pre>
   <textarea id="src" spellcheck="false"></textarea>
-  <div class="row"><button class="sub" id="sample">サンプルに戻す</button><button class="sub" id="cancel">キャンセル</button><button id="save">保存</button></div>
+  <div class="row"><button class="sub" id="sample">本番問題に戻す</button><button class="sub" id="cancel">キャンセル</button><button id="save">保存</button></div>
 </div></div>
+<script>document.write('<script src="bomber-questions.js?t='+Date.now()+'"><\/script>')</script>
 <script>
 const SAMPLE = `Q. 冬に関連する英単語、10個すべて日本語で答えよ
 snowman | 雪だるま
@@ -118,12 +121,16 @@ function parse(text){
   return text.split(/\n\s*\n/).map(b=>{
     const lines=b.split('\n').map(s=>s.trim()).filter(Boolean);
     if(!lines.length) return null;
+    let label=''; while(lines.length&&/^[#＃]/.test(lines[0])) label=lines.shift().replace(/^[#＃]+\s*/,'');
+    if(!lines.length) return null;
     const q=lines.shift().replace(/^Q[.．:：]?\s*/i,'');
     const items=lines.map(l=>{const i=l.search(/[|｜]/);return i<0?{hint:'',ans:l}:{hint:l.slice(0,i).trim(),ans:l.slice(i+1).trim()}});
-    return items.length?{q,items}:null;
+    return items.length?{q,label,items}:null;
   }).filter(Boolean);
 }
-let questions=parse(localStorage.getItem(KEY)||SAMPLE); if(!questions.length) questions=parse(SAMPLE);
+const BQ=window.BOMBER_QUESTIONS, DEF=BQ?BQ.text:SAMPLE;
+if(BQ&&localStorage.getItem(KEY+'-ver')!==BQ.version){ if(localStorage.getItem(KEY)) localStorage.setItem(KEY+'-backup',localStorage.getItem(KEY)); localStorage.removeItem(KEY); localStorage.setItem(KEY+'-ver',BQ.version); }
+let questions=parse(localStorage.getItem(KEY)||DEF); if(!questions.length) questions=parse(DEF);
 let qi=0, opened=new Set(), covered=true, actx;
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 function fit(el,max,min,maxW,maxH){
@@ -155,6 +162,7 @@ function render(){
   $('pos').textContent=`第${qi+1}問 / 全${questions.length}問`;
   $('cover').classList.toggle('hide',!covered);
   $('cover').querySelector('.n').textContent=`第${qi+1}問`;
+  $('cover').querySelector('.lb').textContent=questions[qi].label||'';
   $('qtext').textContent=Q.q; fit($('qtext'),58,26,1420,130);
 }
 function beep(freqs,dur=.12){
@@ -172,9 +180,9 @@ $('all').onclick=()=>{questions[qi].items.forEach((_,i)=>opened.add(i));render()
 $('reset').onclick=()=>{opened=new Set();render()};
 $('menu').onclick=()=>{location.href='index.html'};
 $('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
-$('edit').onclick=()=>{$('src').value=localStorage.getItem(KEY)||SAMPLE;$('editor').classList.add('show')};
+$('edit').onclick=()=>{$('src').value=localStorage.getItem(KEY)||DEF;$('editor').classList.add('show')};
 $('cancel').onclick=()=>$('editor').classList.remove('show');
-$('sample').onclick=()=>{$('src').value=SAMPLE};
+$('sample').onclick=()=>{$('src').value=DEF};
 $('save').onclick=()=>{const p=parse($('src').value); if(!p.length) return; localStorage.setItem(KEY,$('src').value); questions=p; qi=0; opened=new Set(); covered=true; $('editor').classList.remove('show'); render();};
 addEventListener('keydown',e=>{
   if($('editor').classList.contains('show')) return;
