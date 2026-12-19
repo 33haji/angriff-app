@@ -164,7 +164,7 @@ function render(){
     g.appendChild(c);
     const w=c.clientWidth-38, h=(c.clientHeight-54);
     const big=Math.min(92,h*0.42);
-    if(it.hint){fit(c.querySelector('.hint'),big,30,w,h*0.5);fit(c.querySelector('.ans'),big,30,w,h*0.5)}
+    if(it.hint){fit(c.querySelector('.hint'),big,22,w,h*0.5);fit(c.querySelector('.ans'),big,22,w,h*0.5)}
     else{c.querySelector('.hint').style.fontSize=Math.min(120,h*0.6)+'px';fit(c.querySelector('.ans'),Math.min(110,h*0.6),30,w,h)}
   });
   fit($('qtext'),58,26,1420,130);
