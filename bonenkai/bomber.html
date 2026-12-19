@@ -48,6 +48,8 @@ html,body{margin:0;height:100%;background:#1c1512;font-family:"Hiragino Sans","N
 html:fullscreen #wrap{inset:0}
 html:fullscreen #bar{opacity:0;z-index:15;transition:opacity .2s}
 html:fullscreen #bar:hover{opacity:1}
+/* 上下の赤・白・緑のしま模様は使わない */
+#stage::before,#stage::after{display:none}
 </style>
 </head>
 <body>
