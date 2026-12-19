@@ -11,6 +11,7 @@ body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:#1f1
 button{font:inherit;cursor:pointer}
 #now{flex:none;display:flex;align-items:center;gap:16px;padding:12px 16px;background:#2b2320;border-bottom:3px solid #d8352a}
 #now .ttl{font-size:15px;font-weight:800;color:#cbbdb5;white-space:nowrap}
+#rounds{display:flex;gap:4px;flex:none}#rounds button{border:0;border-radius:8px;padding:6px 12px;font-size:15px;font-weight:800;background:#4a3f3a;color:#cbbdb5}#rounds button.on{background:#d8352a;color:#fff}
 #now .no{font-size:28px;font-weight:900;color:#ff6b5e;white-space:nowrap}
 #now .tt{font-size:16px;color:#cbbdb5;white-space:nowrap}
 #now .ans{font-size:38px;font-weight:900;color:#ffd84d;line-height:1.2;flex:1;min-width:0}
@@ -38,7 +39,7 @@ footer .tip{font-size:12px;color:#a8988f}
 </style>
 </head>
 <body>
-<div id="now"><span class="ttl">イントロクイズ 正解一覧</span><span class="no"></span><span class="tt"></span><div class="ans"></div></div>
+<div id="now"><span class="ttl">イントロクイズ 正解一覧</span><span id="rounds"><button>1回戦</button><button>2回戦</button></span><span class="no"></span><span class="tt"></span><div class="ans"></div></div>
 <ul id="list"></ul>
 <footer>
   <button id="prev">◀ 前の曲</button><button id="next">次の曲 ▶</button>
@@ -49,7 +50,7 @@ footer .tip{font-size:12px;color:#a8988f}
   <button id="menu">メニューへ</button>
 </footer>
 <div id="ed"><div class="box">
-  <b>曲リストの編集</b>
+  <b>曲リストの編集（表示中の回戦）</b>
   <div class="hint">1行に1曲。「番号. 時間 — 曲名 / アーティスト」の形（番号・時間は省略可）。URLの行を書くと「YouTubeを開く」でその動画が開きます。</div>
   <textarea id="src" spellcheck="false"></textarea>
   <div class="row"><button id="sample" style="background:#4a3f3a">元のリストに戻す</button><button id="cancel" style="background:#4a3f3a">キャンセル</button><button id="save" style="background:#d8352a">保存</button></div>
@@ -87,10 +88,43 @@ const LIST1=`https://www.youtube.com/watch?v=bXrcfQtsPqc
 29. 7:53 — やさしいキスをして / DREAMS COME TRUE
 30. 8:08 — CHE.R.RY / YUI
 31. 8:28 — パピヨン / 島谷ひとみ`;
-const LVER='2026-12-20-2', KEY='angriff-intro-list', $=id=>document.getElementById(id);
-if(localStorage.getItem(KEY+'-ver')!==LVER){ localStorage.removeItem(KEY); localStorage.setItem(KEY+'-ver',LVER); }
+const LIST2=`https://www.youtube.com/watch?v=u5MJBrxLdkA
+1. 0:20 — Travelling / 宇多田ヒカル
+2. 0:35 — そばにいるね / 青山テルマ feat. SoulJa
+3. 0:50 — らいおんハート / SMAP
+4. 1:05 — 恋のダンスサイト / モーニング娘。
+5. 1:20 — SONS OF THE SUN / 麻波25
+6. 1:40 — サンライズ / BENNIE K
+7. 1:55 — かたちあるもの / 柴咲コウ
+8. 2:15 — お願い!セニョリータ / ORANGE RANGE
+9. 2:30 — しあわせになろうよ / 長渕剛
+10. 2:45 — Secret of my heart / 倉木麻衣
+11. 3:00 — 蕾 / コブクロ
+12. 3:17 — Happiness / 嵐
+13. 3:35 — 美しく燃える森 / 東京スカパラダイスオーケストラ
+14. 3:50 — NEO UNIVERSE / L'Arc-en-Ciel
+15. 4:05 — 瞬き / back number
+16. 4:20 — Ti Amo / EXILE
+17. 4:40 — The Perfect Version / MINMI
+18. 4:55 — evolution / 浜崎あゆみ
+19. 5:10 — 春夏秋冬 / ヒルクライム
+20. 5:30 — 桜坂 / 福山雅治
+21. 5:45 — HANABI / Mr.Children
+22. 6:00 — 会いたかった / AKB48
+23. 6:15 — キューティーハニー / 倖田來未
+24. 6:30 — ジョイフル / いきものがかり
+25. 6:50 — 家族になろうよ / 福山雅治
+26. 7:05 — マツケンサンバII / 松平健
+27. 7:20 — LIFE / キマグレン
+28. 7:35 — 天体観測 / BUMP OF CHICKEN
+29. 7:50 — 大阪LOVER / DREAMS COME TRUE
+30. 8:08 — Story / AI`;
+const LISTS=[LIST1,LIST2], LVER='2026-12-20-3', KEY0='angriff-intro-list', $=id=>document.getElementById(id);
+if(localStorage.getItem(KEY0+'-ver')!==LVER){ ['', '-cur','-r2','-r2-cur'].forEach(k=>localStorage.removeItem(KEY0+k)); localStorage.setItem(KEY0+'-ver',LVER); }
 localStorage.removeItem('angriff-intro-v1');
-let text=localStorage.getItem(KEY)||LIST1, cur=+(localStorage.getItem(KEY+'-cur')||0);
+let R=+(localStorage.getItem(KEY0+'-round')||0);
+const kOf=r=>KEY0+(r?'-r2':'');
+let KEY=kOf(R), text=localStorage.getItem(KEY)||LISTS[R], cur=+(localStorage.getItem(KEY+'-cur')||0);
 function parse(t){ let url=''; const songs=[];
   t.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
     if(/^https?:\/\//.test(l)){ url=l; return; }
@@ -100,6 +134,7 @@ function parse(t){ let url=''; const songs=[];
   return {url,songs}; }
 let L=parse(text);
 function render(){
+  document.querySelectorAll('#rounds button').forEach((b,i)=>b.classList.toggle('on',i===R));
   cur=Math.max(0,Math.min(L.songs.length-1,cur)); localStorage.setItem(KEY+'-cur',cur);
   const S=L.songs[cur]||{title:'（曲がありません）',artist:'',t:''};
   $('now').querySelector('.no').textContent=`${cur+1}曲目`; $('now').querySelector('.tt').textContent=S.t;
@@ -118,7 +153,9 @@ $('yt').onclick=()=>{ if(!L.url) return; const s=L.songs[cur]; let u=L.url;
   if(s&&s.t){ const [m,sec]=s.t.split(':').map(Number); u+=(u.includes('?')?'&':'?')+'t='+(m*60+sec) } window.open(u,'angriff-intro-yt') };
 $('edit').onclick=()=>{ $('src').value=text; $('ed').classList.add('show') };
 $('cancel').onclick=()=>$('ed').classList.remove('show');
-$('sample').onclick=()=>{ $('src').value=LIST1 };
+$('sample').onclick=()=>{ $('src').value=LISTS[R] };
+function setRound(r){ R=r; localStorage.setItem(KEY0+'-round',R); KEY=kOf(R); text=localStorage.getItem(KEY)||LISTS[R]; cur=+(localStorage.getItem(KEY+'-cur')||0); L=parse(text); render() }
+document.querySelectorAll('#rounds button').forEach((b,i)=>b.onclick=()=>setRound(i));
 $('save').onclick=()=>{ text=$('src').value; localStorage.setItem(KEY,text); L=parse(text); cur=0; $('ed').classList.remove('show'); render() };
 $('menu').onclick=()=>location.href='index.html';
 addEventListener('keydown',e=>{ if($('ed').classList.contains('show')) return;
