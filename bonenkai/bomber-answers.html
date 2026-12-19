@@ -32,6 +32,11 @@ footer button{font:inherit;font-size:15px;font-weight:700;padding:8px 14px;borde
 footer button.main{background:#d8352a}
 footer .tip{font-size:13px;color:#a8988f;margin-left:auto}
 #wait{flex:none;padding:40px 20px;font-size:20px;color:#cbbdb5;line-height:1.7}
+
+/* 横幅が狭いときは下のメニューを横スクロール */
+footer{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+footer>*{flex:none;white-space:nowrap}
+footer .tip{margin-left:16px}
 </style>
 </head>
 <body>

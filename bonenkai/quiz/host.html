@@ -219,6 +219,11 @@ html:fullscreen #bar{opacity:0;z-index:15;transition:opacity .2s}
 html:fullscreen #bar:hover{opacity:1}
 /* 上下の赤・白・緑のしま模様は使わない */
 #stage::before,.pstage::before{display:none}
+
+/* 横幅が狭いときは下のメニューを横スクロール */
+#bar{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#bar>*{flex:none;white-space:nowrap}
+#bar>.sp{flex:1 0 8px}
 </style>
 </head>
 <body>

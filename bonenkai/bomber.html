@@ -68,6 +68,11 @@ html:fullscreen #bar:hover{opacity:1}
 .pc li .a{color:#ffd84d;font-weight:800}.pc li .h{color:#e8dcd5}
 #plist.noans .pc li .a{visibility:hidden}
 .pc li.ok .a{color:#8fe3b0}
+
+/* 横幅が狭いときは下のメニューを横スクロール */
+#bar{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#bar>*{flex:none;white-space:nowrap}
+#bar>.sp{flex:1 0 8px}
 </style>
 </head>
 <body>
