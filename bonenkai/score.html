@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>チーム得点・結果発表 | Angriff 忘年会</title>
+<style>
+html,body{margin:0;height:100%;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;background:#1c1512;color:#fff}
+button{font-family:inherit;cursor:pointer}
+/* ---- 入力画面 */
+#input{max-width:1180px;margin:0 auto;padding:18px 18px 90px}
+#input h1{font-size:28px;margin:6px 0 4px}
+#input .lead{color:#c9b8ad;margin:0 0 14px;font-size:14px}
+.sec{background:#2b2320;border-radius:16px;padding:14px 16px;margin:14px 0}
+.sec h2{margin:0 0 10px;font-size:20px}
+.sec h2 small{font-size:13px;color:#c9b8ad;font-weight:600;margin-left:8px}
+.grid{display:grid;grid-template-columns:110px repeat(3,1fr);gap:8px;align-items:stretch}
+.grid .rh{display:flex;align-items:center;font-weight:800;color:#ffe24a}
+.th{border-radius:10px;padding:8px;text-align:center;font-weight:900;font-size:18px}
+.t0{background:#d8352a}.t1{background:#2a6fdb}.t2{background:#1f8a4c}
+.cell{background:#3a302b;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.teamname{width:100%;box-sizing:border-box;font-size:20px;font-weight:800;padding:8px 10px;border-radius:10px;border:0;text-align:center}
+.seg{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.seg button{border:0;border-radius:8px;padding:8px 12px;font-weight:800;font-size:15px;background:#5a4d46;color:#fff}
+.seg button.on{background:#ffd21f;color:#2b2320}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:40px;height:40px;border-radius:50%;border:0;font-size:22px;font-weight:900;background:#5a4d46;color:#fff}
+.step b{font-size:28px;min-width:40px;text-align:center}
+.perf{border:0;border-radius:8px;padding:6px 10px;font-weight:800;background:#5a4d46;color:#fff;font-size:14px}
+.perf.on{background:#ffd21f;color:#2b2320}
+.pt{font-size:14px;color:#ffe24a;font-weight:800}
+.sum{font-size:18px;font-weight:900;text-align:center;padding:6px;border-radius:10px;background:#3a302b}
+.cfg{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:15px;font-weight:700}
+.cfg input{width:64px;font-size:16px;padding:4px 6px;border-radius:6px;border:0}
+#tot .sum{font-size:26px}
+#tot.hide .sum{color:transparent;text-shadow:0 0 14px rgba(255,255,255,.7)}
+#foot{position:fixed;left:0;right:0;bottom:0;background:#2b2320;display:flex;gap:10px;align-items:center;padding:10px 16px;z-index:5}
+#foot button{border:0;border-radius:10px;padding:12px 18px;font-weight:800;font-size:16px;background:#4a3d37;color:#fff}
+#foot .main{background:#d8352a;font-size:18px;padding:12px 26px}
+#foot .sp{flex:1}
+label.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:#c9b8ad;font-weight:700}
+/* ---- 発表画面 */
+#show{position:fixed;inset:0;display:none;background:#1c1512;z-index:30}
+#show.on{display:block}
+#wrap{position:absolute;inset:0 0 46px 0;display:flex;align-items:center;justify-content:center}
+#stage{width:1600px;height:900px;flex:none;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2f9d63,#14653a 70%)}
+#stage::before{content:"";position:absolute;left:0;right:0;top:0;height:18px;z-index:2;background:repeating-linear-gradient(90deg,#d8352a 0 60px,#fff 60px 80px,#1f8a4c 80px 140px,#fff 140px 160px)}
+#rays{position:absolute;left:50%;top:470px;width:2400px;height:2400px;margin:-1200px 0 0 -1200px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.12) 0 9deg,transparent 9deg 18deg);animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#stitle{position:absolute;top:44px;left:0;right:0;text-align:center;font-size:72px;font-weight:900;text-shadow:0 5px 0 #2b2320}
+#stitle small{display:block;font-size:30px;color:#ffe24a;margin-top:6px}
+#podium{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-end;gap:36px}
+.pod{width:440px;text-align:center;visibility:hidden}
+.pod.on{visibility:visible;animation:rise .7s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rise{from{transform:translateY(90px);opacity:0}}
+.pod .cr{font-size:80px;line-height:1;height:86px}
+.pod .nm{font-size:60px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 4px 0 #2b2320}
+.pod .sc{font-size:44px;font-weight:900;color:#ffe24a;text-shadow:0 3px 0 #2b2320;font-variant-numeric:tabular-nums}
+.pod .blk{margin-top:12px;border-radius:20px 20px 0 0;font-size:120px;font-weight:900;display:flex;align-items:center;justify-content:center;border:6px solid #2b2320;border-bottom:0}
+.p1 .blk{height:330px;background:#e8a80c}.p2 .blk{height:240px;background:#9aa3ad}.p3 .blk{height:170px;background:#b9773c}
+.p1.on .nm{animation:win 1s .2s infinite alternate}
+@keyframes win{to{transform:scale(1.08);color:#ffe24a}}
+#table{position:absolute;left:120px;right:120px;top:210px;display:none;background:#fff7ef;color:#2b2320;border:6px solid #2b2320;border-radius:22px;overflow:hidden}
+#show.tbl #table{display:block;animation:rise .6s}
+#show.tbl #podium{display:none}
+#table table{width:100%;border-collapse:collapse;font-size:34px;font-weight:800}
+#table th,#table td{padding:14px 18px;text-align:center;border-bottom:3px solid #e6d8cc}
+#table th{background:#2b2320;color:#fff;font-size:28px}
+#table td.tn{text-align:left;font-weight:900;color:#fff}
+#table tr.win td{background:#fff3c4}
+#table td.tn.t0{background:#d8352a}#table td.tn.t1{background:#2a6fdb}#table td.tn.t2{background:#1f8a4c}
+#table td.total{font-size:44px;color:#d8352a;font-weight:900}
+#fx{position:absolute;inset:0;z-index:9;pointer-events:none}
+#flash{position:absolute;inset:0;z-index:8;background:#fff;opacity:0;pointer-events:none}
+#flash.go{animation:flash .5s ease-out}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+#bar{position:absolute;left:0;right:0;bottom:0;height:46px;background:#2b2320;display:flex;align-items:center;gap:8px;padding:0 10px;color:#bbb;font-size:13px}
+#bar button{background:#4a3d37;color:#fff;border:0;border-radius:8px;padding:7px 12px}
+#bar button.main{background:#d8352a;font-weight:800;padding:7px 22px}
+#bar .sp{flex:1}
+html:fullscreen #wrap{inset:0}
+html:fullscreen #bar{opacity:0;z-index:15;transition:opacity .2s}
+html:fullscreen #bar:hover{opacity:1}
+</style>
+</head>
+<body>
+<div id="input">
+  <h1>チーム対抗戦 得点入力</h1>
+  <p class="lead">イントロクイズ（2回戦）とファイブボンバー（各チーム3問）の得点を入れて、最後に「結果発表へ」。入力はこのPCのブラウザに自動保存されます。</p>
+  <div class="sec"><h2>チーム名</h2><div class="grid" id="names"></div></div>
+  <div class="sec"><h2>イントロクイズ<small>早く全員が答えたチームから順位をつける（2回戦）</small></h2><div class="grid" id="intro"></div></div>
+  <div class="sec"><h2>ファイブボンバー<small>各チーム3問。正解数を入れる／その問題の答えを全部当てたら「全問正解」</small></h2><div class="grid" id="bomber"></div></div>
+  <div class="sec" id="tot"><h2>合計 <label class="chk" style="display:inline-flex;margin-left:12px"><input type="checkbox" id="hidetot" checked>合計をぼかす（画面に映しているとき用）</label></h2><div class="grid" id="sums"></div></div>
+  <div class="sec"><h2>配点</h2><div class="cfg">
+    <span>イントロ：1位 <input type="number" id="c_i1">pt　2位 <input type="number" id="c_i2">pt　3位 <input type="number" id="c_i3">pt</span>
+    <span>ファイブボンバー：1正解 <input type="number" id="c_b">pt　全問正解ボーナス <input type="number" id="c_bp">pt（1問ごと）</span>
+  </div></div>
+</div>
+<div id="foot"><button class="main" id="go">結果発表へ</button><button id="reset">入力をリセット</button><span class="sp"></span><button id="tomenu">メニューへ</button></div>
+
+<div id="show">
+  <div id="wrap"><div id="stage">
+    <div id="rays"></div>
+    <div id="stitle">チーム対抗戦<small>結果発表</small></div>
+    <div id="podium">
+      <div class="pod p2"><div class="cr"></div><div class="nm"></div><div class="sc"></div><div class="blk">2</div></div>
+      <div class="pod p1"><div class="cr">👑</div><div class="nm"></div><div class="sc"></div><div class="blk">1</div></div>
+      <div class="pod p3"><div class="cr"></div><div class="nm"></div><div class="sc"></div><div class="blk">3</div></div>
+    </div>
+    <div id="table"></div>
+    <canvas id="fx" width="1600" height="900"></canvas><div id="flash"></div>
+  </div></div>
+  <div id="bar"><button class="main" id="snext">3位を発表（Space）</button><span class="sp"></span><button id="sback">入力に戻る</button><button id="mute">音：ON</button><button id="fs">全画面</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='angriff-team-score-v1';
+const DEF={teams:['チーム1','チーム2','チーム3'],cfg:{intro:[30,20,10],per:10,perfect:20},intro:[[0,0,0],[0,0,0]],bomber:[0,1,2].map(()=>[0,1,2].map(()=>({n:0,p:false})))};
+let S; try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=JSON.parse(JSON.stringify(DEF))}
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const introPt=(r)=>r?(+S.cfg.intro[r-1]||0):0;
+const bombPt=(c)=>c.n*(+S.cfg.per||0)+(c.p?(+S.cfg.perfect||0):0);
+function score(t){ const i1=introPt(S.intro[0][t]), i2=introPt(S.intro[1][t]), b=S.bomber[t].reduce((s,c)=>s+bombPt(c),0); return {i1,i2,b,total:i1+i2+b}; }
+const head=()=>['','',''].map((_,t)=>`<div class="th t${t}"></div>`).join('');
+function el(h){const d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
+function build(){
+  // チーム名
+  const N=$('names'); N.innerHTML='<div class="rh">名前</div>';
+  S.teams.forEach((n,t)=>{const c=el(`<div class="cell t${t}" style="background:none;padding:0"><input class="teamname"></div>`); const i=c.firstChild; i.value=n; i.oninput=()=>{S.teams[t]=i.value||`チーム${t+1}`;save();heads()}; N.appendChild(c)});
+  // イントロ
+  const I=$('intro'); I.innerHTML='<div></div>'+head();
+  [0,1].forEach(r=>{ I.appendChild(el(`<div class="rh">${r+1}回戦</div>`));
+    [0,1,2].forEach(t=>{ const c=el('<div class="cell"><div class="seg"></div><div class="pt"></div></div>'), sg=c.firstChild;
+      [1,2,3,0].forEach(k=>{const b=document.createElement('button');b.textContent=k?k+'位':'—';b.className=S.intro[r][t]===k?'on':'';b.onclick=()=>{S.intro[r][t]=k;save();build()};sg.appendChild(b)});
+      c.lastChild.textContent=S.intro[r][t]?introPt(S.intro[r][t])+' pt':'未入力'; I.appendChild(c) }) });
+  // ボンバー
+  const B=$('bomber'); B.innerHTML='<div></div>'+head();
+  [0,1,2].forEach(q=>{ B.appendChild(el(`<div class="rh">${q+1}問目</div>`));
+    [0,1,2].forEach(t=>{ const C=S.bomber[t][q], c=el('<div class="cell"><div class="step"><button>−</button><b></b><button>＋</button></div><button class="perf">全問正解</button><div class="pt"></div></div>');
+      const [m,v,p]=c.firstChild.children; v.textContent=C.n+'個';
+      m.onclick=()=>{C.n=Math.max(0,C.n-1);save();build()}; p.onclick=()=>{C.n=Math.min(30,C.n+1);save();build()};
+      const pf=c.children[1]; pf.classList.toggle('on',C.p); pf.textContent=C.p?'全問正解！':'全問正解'; pf.onclick=()=>{C.p=!C.p;save();build()};
+      c.lastChild.textContent=bombPt(C)+' pt'+(C.p?`（ボーナス+${S.cfg.perfect}）`:''); B.appendChild(c) }) });
+  // 合計
+  const T=$('sums'); T.innerHTML='<div></div>'+head();
+  [['イントロ',s=>s.i1+s.i2],['ボンバー',s=>s.b],['合計',s=>s.total]].forEach(([lb,f])=>{ T.appendChild(el(`<div class="rh">${lb}</div>`)); [0,1,2].forEach(t=>T.appendChild(el(`<div class="sum">${f(score(t))} pt</div>`))) });
+  heads();
+}
+function heads(){ document.querySelectorAll('#input .th').forEach(h=>{const t=+h.className.match(/t(\d)/)[1]; h.textContent=S.teams[t]}) }
+// 配点
+[['c_i1',v=>S.cfg.intro[0]=v,()=>S.cfg.intro[0]],['c_i2',v=>S.cfg.intro[1]=v,()=>S.cfg.intro[1]],['c_i3',v=>S.cfg.intro[2]=v,()=>S.cfg.intro[2]],['c_b',v=>S.cfg.per=v,()=>S.cfg.per],['c_bp',v=>S.cfg.perfect=v,()=>S.cfg.perfect]]
+  .forEach(([id,set,get])=>{ $(id).value=get(); $(id).oninput=()=>{set(+$(id).value||0);save();build()} });
+const hideTot=()=>$('tot').classList.toggle('hide',$('hidetot').checked); $('hidetot').onchange=hideTot; hideTot();
+let rz=0; $('reset').onclick=()=>{ if(Date.now()-rz<3000){ const teams=S.teams.slice(), cfg=S.cfg; S=JSON.parse(JSON.stringify(DEF)); S.teams=teams; S.cfg=cfg; save(); build(); $('reset').textContent='入力をリセット'; rz=0 } else { rz=Date.now(); $('reset').textContent='もう一度押すと得点を消します（チーム名・配点は残る）'; setTimeout(()=>$('reset').textContent='入力をリセット',3000) } };
+$('tomenu').onclick=()=>location.href='index.html';
+build();
+
+// ---- 結果発表
+const SFX=(()=>{ let ctx, muted=localStorage.getItem('angriff-score-mute')==='1';
+  const ac=()=>{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); return ctx};
+  function tone(f,at,d,type='triangle',v=.18,f2){const c=ac(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05)}
+  let nb; function noise(at,d,{hp=20,lp=18000,v=.25}={}){const c=ac(),t=c.currentTime+at; if(!nb){nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
+    const src=c.createBufferSource();src.buffer=nb;src.loop=true;const h=c.createBiquadFilter();h.type='highpass';h.frequency.value=hp;const l=c.createBiquadFilter();l.type='lowpass';l.frequency.value=lp;const g=c.createGain();
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(h).connect(l).connect(g).connect(c.destination);src.start(t,Math.random());src.stop(t+d+.05)}
+  const W=fn=>(...a)=>{ if(muted) return; try{fn(...a)}catch(e){} };
+  const api={
+    tick:W(()=>tone(1100,0,.05,'square',.05)),
+    tickHot:W(()=>{tone(1320,0,.09,'square',.12);tone(660,0,.09,'square',.08)}),
+    count:W(()=>tone(660,0,.18,'triangle',.25)),
+    start:W(()=>{tone(1320,0,.5,'triangle',.25);tone(1980,0,.5,'sine',.12)}),
+    pop:W(()=>tone(500,0,.12,'sine',.2,1100)),
+    close:W(()=>{tone(880,0,.12,'square',.14);tone(660,.12,.12,'square',.14);tone(440,.24,.3,'square',.14)}),
+    drumroll:W((d=1.8)=>{for(let t=0;t<d;t+=.05){noise(t,.05,{hp:250,lp:3500,v:.07+.2*(t/d)})} tone(90,0,d,'sine',.1)}),
+    crash:W(()=>{noise(0,1.4,{hp:4500,v:.3});noise(0,.25,{hp:100,lp:900,v:.4});tone(70,0,.4,'sine',.4,40)}),
+    fanfare:W((big)=>{const n=big?[523,523,523,659,784,659,784,1047]:[523,659,784,1047];const st=big?.13:.09;n.forEach((f,i)=>{tone(f,i*st,.22,'square',.1);tone(f/2,i*st,.22,'triangle',.14)});
+      const e=n.length*st;[523,659,784,1047].forEach(f=>{tone(f,e,big?1.6:.8,'square',.07);tone(f,e,big?1.6:.8,'triangle',.12)})}),
+    blip:W((i)=>tone(392*Math.pow(1.122,i),0,.16,'triangle',.2)),
+    whoosh:W(()=>{noise(0,.5,{hp:300,lp:1800,v:.22});tone(300,0,.45,'sine',.08,900)}),
+    ding:W(()=>{tone(1568,0,.6,'sine',.2);tone(2093,.08,.6,'sine',.12)}),
+    get muted(){return muted}, toggle(){muted=!muted;localStorage.setItem('angriff-score-mute',muted?'1':'0');return muted}
+  }; return api; })();
+// ---- 紙吹雪
+const FX=(()=>{ const cv=document.getElementById('fx'),g=cv.getContext('2d'); let ps=[],run=false,rainUntil=0;
+  const COL=['#e0392d','#1f8a4c','#ffd21f','#ffffff','#2a6fdb','#ff8a1f'];
+  const mk=(x,y,vx,vy)=>({x,y,vx,vy,w:8+Math.random()*10,h:5+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.5,c:COL[Math.random()*COL.length|0],life:0});
+  function loop(){ g.clearRect(0,0,1600,900);
+    if(performance.now()<rainUntil) for(let i=0;i<2;i++) ps.push(mk(Math.random()*1600,-20,(Math.random()-.5)*3,2+Math.random()*4));
+    ps=ps.filter(p=>p.y<940&&p.life<420);
+    ps.forEach(p=>{p.vy+=.16;p.vx*=.992;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life++;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2*Math.cos(p.life*.2),p.w,p.h*Math.cos(p.life*.2));g.restore()});
+    if(ps.length||performance.now()<rainUntil) requestAnimationFrame(loop); else run=false; }
+  const go=()=>{if(!run){run=true;requestAnimationFrame(loop)}};
+  return { burst(x,y,n=90){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=4+Math.random()*13;ps.push(mk(x,y,Math.cos(a)*v,Math.sin(a)*v-6))}go()},
+    rain(ms=6000){rainUntil=performance.now()+ms;go()},
+    flash(){const f=document.getElementById('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')},
+    at(el){const sr=document.getElementById('stage').getBoundingClientRect(),r=el.getBoundingClientRect(),k=1600/sr.width;return[(r.left+r.width/2-sr.left)*k,(r.top+r.height/2-sr.top)*k]} }; })();
+
+let step=0, timer=null, order=[];
+function ranks(){ const a=[0,1,2].map(t=>({t,...score(t),name:S.teams[t]})).sort((x,y)=>y.total-x.total);
+  a.forEach((x,i)=>x.rank=i&&x.total===a[i-1].total?a[i-1].rank:i+1); return a; }
+function countUp(e,to,ms){const t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/ms);e.textContent=Math.round(to*k)+' pt';if(k<1)requestAnimationFrame(f)})(t0)}
+function openShow(){ order=ranks(); step=0; $('show').classList.add('on'); $('show').classList.remove('tbl'); document.querySelectorAll('.pod').forEach(p=>p.classList.remove('on')); $('stitle').innerHTML='チーム対抗戦<small>結果発表</small>'; label(); scale(); }
+const SLOT=['.p1','.p2','.p3'];
+function label(){ $('snext').textContent=step===0?'3位を発表（Space）':step===1?'2位を発表（Space）':step===2?'優勝チームを発表（Space）':step===3?'得点の内訳を見る（Space）':'入力に戻る'; }
+function reveal(pos){ // pos: 0=1位,1=2位,2=3位（並び順）
+  const x=order[pos], p=document.querySelector(SLOT[pos]);
+  p.querySelector('.nm').textContent=x.name; p.querySelector('.blk').textContent=x.rank; p.querySelector('.cr').textContent=x.rank===1?'👑':'';
+  p.classList.add('on'); countUp(p.querySelector('.sc'),x.total,900);
+  SFX.crash(); SFX.fanfare(pos===0); FX.flash(); const [cx,cy]=FX.at(p.querySelector('.nm')); FX.burst(cx,cy,pos===0?140:70); if(pos===0){FX.rain(3500); $('stitle').innerHTML='優勝は…<small></small>'; $('stitle').querySelector('small').textContent=x.name+'！'}
+}
+function table(){ const W=order[0].total;
+  const rows=order.map(x=>`<tr class="${x.total===W?'win':''}"><td>${x.rank}位</td><td class="tn t${x.t}"></td><td>${x.i1}</td><td>${x.i2}</td><td>${x.b}</td><td class="total">${x.total}</td></tr>`).join('');
+  $('table').innerHTML=`<table><tr><th>順位</th><th>チーム</th><th>イントロ1回戦</th><th>イントロ2回戦</th><th>ファイブボンバー</th><th>合計</th></tr>${rows}</table>`;
+  $('table').querySelectorAll('td.tn').forEach((td,i)=>td.textContent=order[i].name);
+  $('show').classList.add('tbl'); $('stitle').innerHTML='得点の内訳'; SFX.whoosh(); }
+function next(){ if(timer) return;
+  if(step<3){ const pos=2-step, d=pos===0?2.6:1.6; SFX.drumroll(d); $('snext').textContent='ドラムロール…';
+    timer=setTimeout(()=>{timer=null; reveal(pos); step++; label()}, d*1000); }
+  else if(step===3){ table(); step++; label(); }
+  else back(); }
+function back(){ clearTimeout(timer); timer=null; $('show').classList.remove('on'); build(); }
+$('go').onclick=openShow; $('snext').onclick=next; $('sback').onclick=back;
+$('mute').textContent=SFX.muted?'音：OFF':'音：ON'; $('mute').onclick=()=>{$('mute').textContent=SFX.toggle()?'音：OFF':'音：ON'};
+$('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
+addEventListener('keydown',e=>{ if(!$('show').classList.contains('on')) return; if(e.key===' '||e.key==='Enter'){e.preventDefault();next()} else if(e.key==='Escape'&&!document.fullscreenElement) back(); });
+function scale(){const w=$('wrap');$('stage').style.transform=`scale(${Math.min(w.clientWidth/1600,w.clientHeight/900)})`}
+addEventListener('resize',scale); document.addEventListener('fullscreenchange',()=>setTimeout(scale,50));
+</script>
+</body>
+</html>
