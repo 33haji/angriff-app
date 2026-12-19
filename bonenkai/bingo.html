@@ -150,7 +150,7 @@ if(!D) D={view:'draw',drawn:[],n:6,prizes:[],rv:-1};
 const fixPrizes=()=>{ while(D.prizes.length<D.n) D.prizes.push({name:'',winner:''}); };
 fixPrizes();
 // 最初から入れておく景品（6番＝最後に発表）。画像は司会PCで別の画像を登録すればそちらが優先。
-const PRESET={5:{name:'6ヶ月参加費無料',img:'bingo/prize-free6.jpg',id:'free6'}};
+const PRESET={5:{name:'6ヶ月参加費無料',img:'bingo/prize-free6.jpg?v=2',id:'free6'}};
 D.presets=D.presets||{};
 Object.entries(PRESET).forEach(([i,v])=>{ if(D.presets[v.id]) return; D.presets[v.id]=1; if(D.prizes[i]&&!D.prizes[i].name) D.prizes[i].name=v.name; });
 const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
