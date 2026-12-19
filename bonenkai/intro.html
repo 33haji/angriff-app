@@ -3,47 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>イントロクイズ 正解・進行ページ | Angriff 忘年会</title>
+<title>イントロクイズ 正解一覧 | Angriff 忘年会</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:#1f1a18;color:#fff;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
 button{font:inherit;cursor:pointer}
-header{flex:none;background:#2b2320;border-bottom:3px solid #d8352a;padding:10px 14px;display:flex;gap:14px;align-items:stretch}
-.rounds{display:flex;flex-direction:column;gap:6px;justify-content:center}
-.rounds button{border:0;border-radius:8px;padding:8px 14px;font-weight:800;background:#4a3f3a;color:#fff;white-space:nowrap}
-.rounds button.on{background:#d8352a}
-.teams{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.tm{border-radius:10px;padding:8px 12px;background:#3a302c;border-top:6px solid;display:flex;flex-direction:column;gap:6px}
-.tm.t0{border-color:#d8352a}.tm.t1{border-color:#2a6fd8}.tm.t2{border-color:#1f8a4c}
-.tm .nm{display:flex;align-items:center;gap:8px;font-weight:900;font-size:20px}
-.tm .rk{margin-left:auto;font-size:18px;font-weight:900;padding:2px 10px;border-radius:999px;background:#f5c542;color:#2b2320}
-.tm .dots{display:flex;gap:6px;align-items:center}
-.tm .dots i{width:22px;height:22px;border-radius:50%;background:#5a4c46;display:block}
-.tm .dots i.on{background:#2ecc71}
-.tm .cnt{font-size:14px;color:#cbbdb5;margin-left:6px}
-#now{flex:none;display:flex;align-items:center;gap:16px;padding:12px 16px;background:#2f2724}
-#now .no{font-size:26px;font-weight:900;color:#ff6b5e;white-space:nowrap}
+#now{flex:none;display:flex;align-items:center;gap:16px;padding:12px 16px;background:#2b2320;border-bottom:3px solid #d8352a}
+#now .ttl{font-size:15px;font-weight:800;color:#cbbdb5;white-space:nowrap}
+#now .no{font-size:28px;font-weight:900;color:#ff6b5e;white-space:nowrap}
 #now .tt{font-size:16px;color:#cbbdb5;white-space:nowrap}
-#now .ans{font-size:34px;font-weight:900;color:#ffd84d;line-height:1.2;flex:1;min-width:0}
-#now .ans small{display:block;font-size:20px;color:#fff;font-weight:700}
-#now .give{display:flex;gap:8px}
-.give button{border:3px solid transparent;border-radius:10px;padding:10px 16px;font-size:18px;font-weight:900;color:#fff;white-space:nowrap}
-.give .t0{background:#d8352a}.give .t1{background:#2a6fd8}.give .t2{background:#1f8a4c}
-.give button.on{border-color:#fff;box-shadow:0 0 0 3px #f5c542}
-.give button:disabled{opacity:.3;cursor:default}
+#now .ans{font-size:38px;font-weight:900;color:#ffd84d;line-height:1.2;flex:1;min-width:0}
+#now .ans small{display:block;font-size:22px;color:#fff;font-weight:700}
 #list{flex:1;min-height:0;list-style:none;margin:0;padding:8px 12px;display:grid;grid-auto-flow:column;gap:4px 10px;overflow:auto}
-#list li{display:flex;align-items:center;gap:8px;background:#3a302c;border-radius:8px;padding:0 10px;cursor:pointer;border:2px solid transparent;min-height:0;overflow:hidden;font-size:var(--f,16px)}
+#list li{display:flex;align-items:center;gap:10px;background:#3a302c;border-radius:8px;padding:0 10px;cursor:pointer;border:2px solid transparent;min-height:0;overflow:hidden;font-size:var(--f,16px)}
 #list li:hover{border-color:#6b5a53}
 #list li.cur{border-color:#f5c542;background:#4a3d2a}
+#list li.past .s{opacity:.5}
 #list li .n{flex:none;width:1.9em;text-align:right;font-weight:900;color:#cbbdb5}
 #list li .tc{flex:none;width:3em;color:#a8988f;font-size:.85em}
 #list li .s{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #list li .s b{color:#ffd84d}#list li .s span{color:#e8dcd5;font-size:.85em}
-#list li .w{flex:none;font-size:.8em;font-weight:900;padding:1px 8px;border-radius:999px}
-#list li .w.t0{background:#d8352a}#list li .w.t1{background:#2a6fd8}#list li .w.t2{background:#1f8a4c}
-#list li.done .s{opacity:.55}
-#list li.prev{opacity:.4}
 footer{flex:none;background:#2b2320;padding:8px 12px;display:flex;gap:8px;align-items:center;overflow-x:auto}
 footer>*{flex:none;white-space:nowrap}
 footer button{border:0;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:700;background:#4a3f3a;color:#fff}
@@ -52,39 +32,27 @@ footer .tip{font-size:12px;color:#a8988f}
 #ed{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:9}
 #ed.show{display:flex}
 #ed .box{background:#2b2320;border-radius:12px;padding:16px;width:min(900px,94vw);display:flex;flex-direction:column;gap:10px}
-#ed textarea{width:100%;height:50vh;font:14px/1.5 monospace;background:#1f1a18;color:#fff;border:1px solid #5a4c46;border-radius:8px;padding:10px}
-#ed .row{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
-#ed input{width:60px;font:inherit;padding:4px 6px}
+#ed textarea{width:100%;height:55vh;font:14px/1.5 monospace;background:#1f1a18;color:#fff;border:1px solid #5a4c46;border-radius:8px;padding:10px}
+#ed .row{display:flex;gap:8px;justify-content:flex-end}
 #ed .hint{font-size:13px;color:#cbbdb5}
 </style>
 </head>
 <body>
-<header>
-  <div class="rounds"><button data-r="0">1回戦</button><button data-r="1">2回戦</button></div>
-  <div class="teams" id="teams"></div>
-</header>
-<div id="now">
-  <span class="no"></span><span class="tt"></span>
-  <div class="ans"></div>
-  <div class="give" id="give"></div>
-</div>
+<div id="now"><span class="ttl">イントロクイズ 正解一覧</span><span class="no"></span><span class="tt"></span><div class="ans"></div></div>
 <ul id="list"></ul>
 <footer>
   <button id="prev">◀ 前の曲</button><button id="next">次の曲 ▶</button>
   <button id="yt">YouTubeを開く</button>
-  <span class="tip">1・2・3キー：そのチームが正解（もう一度で取消）／←→：曲を移動／曲をクリックで選択</span>
+  <span class="tip">←→・スペース：曲を移動／曲をクリックで選択</span>
   <span class="sp"></span>
-  <button id="rreset">この回戦をリセット</button>
-  <button id="edit">曲リスト・人数を編集</button>
-  <button id="score">チーム得点へ</button>
+  <button id="edit">曲リストを編集</button>
   <button id="menu">メニューへ</button>
 </footer>
 <div id="ed"><div class="box">
-  <b id="edt">曲リストの編集</b>
-  <div class="hint">1行に1曲。「番号. 時間 — 曲名 / アーティスト」の形（番号は省略可）。1行目に YouTube のURLを書くと「YouTubeを開く」で開けます。2回戦の欄が空なら、1回戦と同じリストの続きから使います。</div>
+  <b>曲リストの編集</b>
+  <div class="hint">1行に1曲。「番号. 時間 — 曲名 / アーティスト」の形（番号・時間は省略可）。URLの行を書くと「YouTubeを開く」でその動画が開きます。</div>
   <textarea id="src" spellcheck="false"></textarea>
-  <div class="row"><span class="hint">各チームの人数（全員抜けたら勝ち抜け）</span><span id="mem"></span></div>
-  <div class="row"><button id="cancel">キャンセル</button><button id="save" style="background:#d8352a">保存</button></div>
+  <div class="row"><button id="sample" style="background:#4a3f3a">元のリストに戻す</button><button id="cancel" style="background:#4a3f3a">キャンセル</button><button id="save" style="background:#d8352a">保存</button></div>
 </div></div>
 <script>
 const LIST1=`https://www.youtube.com/watch?v=bXrcfQtsPqc
@@ -119,83 +87,44 @@ const LIST1=`https://www.youtube.com/watch?v=bXrcfQtsPqc
 29. 7:53 — やさしいキスをして / DREAMS COME TRUE
 30. 8:08 — CHE.R.RY / YUI
 31. 8:28 — パピヨン / 島谷ひとみ`;
-const LVER='2026-12-20-1';
-const KEY='angriff-intro-v1', $=id=>document.getElementById(id);
-const DEF={ver:LVER,lists:[LIST1,''],members:[5,5,4],round:0,cur:[0,-1],rounds:[{ans:[]},{ans:[]}]};
-let D; try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!D) D=JSON.parse(JSON.stringify(DEF));
-if(D.ver!==LVER){ D.lists[0]=LIST1; D.ver=LVER; }
-const save=()=>{D.ts=Date.now();localStorage.setItem(KEY,JSON.stringify(D))};
-function parse(text){ let url=''; const songs=[];
-  text.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+const LVER='2026-12-20-2', KEY='angriff-intro-list', $=id=>document.getElementById(id);
+if(localStorage.getItem(KEY+'-ver')!==LVER){ localStorage.removeItem(KEY); localStorage.setItem(KEY+'-ver',LVER); }
+localStorage.removeItem('angriff-intro-v1');
+let text=localStorage.getItem(KEY)||LIST1, cur=+(localStorage.getItem(KEY+'-cur')||0);
+function parse(t){ let url=''; const songs=[];
+  t.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
     if(/^https?:\/\//.test(l)){ url=l; return; }
     const m=l.replace(/^\d+\s*[.．、)]\s*/,'').match(/^(?:(\d{1,2}:\d{2})\s*[—–\-－ー]*\s*)?(.+)$/);
     const body=m[2], i=body.lastIndexOf(' / ');
     songs.push({t:m[1]||'',title:i<0?body:body.slice(0,i),artist:i<0?'':body.slice(i+3)}) });
   return {url,songs}; }
-function listOf(r){ return parse((r===1&&D.lists[1].trim())?D.lists[1]:D.lists[0]); }
-const shared=r=>r===1&&!D.lists[1].trim();
-function teamNames(){ try{const t=JSON.parse(localStorage.getItem('angriff-team-score-v1')).teams; if(t&&t.length===3) return t}catch(e){} return ['チーム1','チーム2','チーム3']; }
-function status(r){ const R=D.rounds[r], cnt=[0,0,0], fin=[]; R.ans.forEach(a=>{ cnt[a.t]++; if(cnt[a.t]===D.members[a.t]) fin.push(a.t) });
-  const rank=[0,0,0]; fin.forEach((t,k)=>rank[t]=k+1); if(fin.length===2){ const last=[0,1,2].find(t=>!fin.includes(t)); rank[last]=3; }
-  return {cnt,rank,fin}; }
-function startCur(r){ if(r===1&&shared(1)){ const used=D.rounds[0].ans.map(a=>a.i); return used.length?Math.max(...used)+1:0 } return 0; }
+let L=parse(text);
 function render(){
-  const r=D.round, L=listOf(r), st=status(r), names=teamNames();
-  if(D.cur[r]<0) D.cur[r]=startCur(r); D.cur[r]=Math.max(0,Math.min(L.songs.length-1,D.cur[r]));
-  document.querySelectorAll('.rounds button').forEach(b=>b.classList.toggle('on',+b.dataset.r===r));
-  const T=$('teams'); T.innerHTML='';
-  [0,1,2].forEach(t=>{ const d=document.createElement('div'); d.className='tm t'+t;
-    d.innerHTML='<div class="nm"><span></span><span class="rk"></span></div><div class="dots"></div>';
-    d.querySelector('.nm span').textContent=names[t];
-    const rk=d.querySelector('.rk'); if(st.rank[t]) rk.textContent=st.rank[t]+'位'+(st.rank[t]===1?'（勝ち抜け）':''); else rk.remove();
-    const dots=d.querySelector('.dots'); for(let k=0;k<D.members[t];k++){ const i=document.createElement('i'); if(k<st.cnt[t]) i.className='on'; dots.appendChild(i) }
-    const c=document.createElement('span'); c.className='cnt'; c.textContent=`${st.cnt[t]} / ${D.members[t]}人 抜け`; dots.appendChild(c);
-    T.appendChild(d) });
-  const cur=D.cur[r], S=L.songs[cur]||{title:'（曲がありません）',artist:'',t:''}, who=D.rounds[r].ans.find(a=>a.i===cur);
+  cur=Math.max(0,Math.min(L.songs.length-1,cur)); localStorage.setItem(KEY+'-cur',cur);
+  const S=L.songs[cur]||{title:'（曲がありません）',artist:'',t:''};
   $('now').querySelector('.no').textContent=`${cur+1}曲目`; $('now').querySelector('.tt').textContent=S.t;
-  $('now').querySelector('.ans').innerHTML=''; const a=$('now').querySelector('.ans'); a.append(S.title); const sm=document.createElement('small'); sm.textContent=S.artist; a.appendChild(sm);
-  const G=$('give'); G.innerHTML='';
-  [0,1,2].forEach(t=>{ const b=document.createElement('button'); b.className='t'+t+(who&&who.t===t?' on':''); b.textContent=`${t+1}. ${names[t]} 正解`;
-    b.disabled=(!who||who.t!==t)&&st.cnt[t]>=D.members[t]; b.onclick=()=>award(t); G.appendChild(b) });
+  const a=$('now').querySelector('.ans'); a.textContent=S.title; const sm=document.createElement('small'); sm.textContent=S.artist; a.appendChild(sm);
   const U=$('list'); U.innerHTML=''; const n=L.songs.length, rows=Math.ceil(n/2);
   U.style.gridTemplateRows=`repeat(${rows},minmax(0,1fr))`; U.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
-  const firstOwn=(r===1&&shared(1))?startCur(1):0;
-  L.songs.forEach((s,i)=>{ const li=document.createElement('li'); const w=D.rounds[r].ans.find(x=>x.i===i);
-    li.className=(i===cur?'cur ':'')+(w?'done ':'')+(i<firstOwn?'prev':'');
+  L.songs.forEach((s,i)=>{ const li=document.createElement('li'); li.className=(i===cur?'cur':i<cur?'past':'');
     li.innerHTML='<span class="n"></span><span class="tc"></span><span class="s"><b></b> <span></span></span>';
     li.querySelector('.n').textContent=i+1; li.querySelector('.tc').textContent=s.t; li.querySelector('.s b').textContent=s.title; li.querySelector('.s span').textContent=s.artist?'／'+s.artist:'';
-    if(w){ const x=document.createElement('span'); x.className='w t'+w.t; x.textContent=names[w.t]; li.appendChild(x) }
-    li.onclick=()=>{ D.cur[r]=i; save(); render() }; U.appendChild(li) });
-  const h=(U.clientHeight-16-4*(rows-1))/rows; U.style.setProperty('--f',Math.max(11,Math.min(18,h*0.55))+'px');
-  if(U.scrollHeight>U.clientHeight) U.querySelector('li.cur')?.scrollIntoView({block:'nearest'});
+    li.onclick=()=>{ cur=i; render() }; U.appendChild(li) });
+  const h=(U.clientHeight-16-4*(rows-1))/rows; U.style.setProperty('--f',Math.max(11,Math.min(20,h*0.55))+'px');
 }
-function award(t){ const r=D.round, cur=D.cur[r], R=D.rounds[r], ex=R.ans.findIndex(a=>a.i===cur);
-  if(ex>=0&&R.ans[ex].t===t){ R.ans.splice(ex,1); save(); render(); return; }
-  if(status(r).cnt[t]>=D.members[t]) return;
-  if(ex>=0) R.ans.splice(ex,1);
-  R.ans.push({i:cur,t,ts:Date.now()}); D.cur[r]=Math.min(cur+1,listOf(r).songs.length-1); save(); render(); }
-function move(d){ D.cur[D.round]+=d; save(); render(); }
-document.querySelectorAll('.rounds button').forEach(b=>b.onclick=()=>{ D.round=+b.dataset.r; save(); render() });
+const move=d=>{ cur+=d; render() };
 $('prev').onclick=()=>move(-1); $('next').onclick=()=>move(1);
-$('yt').onclick=()=>{ const L=listOf(D.round); if(!L.url) return; const s=L.songs[D.cur[D.round]]; let u=L.url;
+$('yt').onclick=()=>{ if(!L.url) return; const s=L.songs[cur]; let u=L.url;
   if(s&&s.t){ const [m,sec]=s.t.split(':').map(Number); u+=(u.includes('?')?'&':'?')+'t='+(m*60+sec) } window.open(u,'angriff-intro-yt') };
-let rz=0; $('rreset').onclick=()=>{ const b=$('rreset'); if(Date.now()-rz<3000){ D.rounds[D.round]={ans:[]}; D.cur[D.round]=-1; save(); render(); b.textContent='この回戦をリセット'; rz=0 }
-  else { rz=Date.now(); b.textContent='もう一度押すとこの回戦の記録を消します'; setTimeout(()=>{ if(rz&&Date.now()-rz>=3000){ b.textContent='この回戦をリセット'; rz=0 } },3100) } };
-$('edit').onclick=()=>{ const r=D.round; $('edt').textContent=`曲リストの編集（${r+1}回戦）`; $('src').value=r===1?D.lists[1]:D.lists[0];
-  const M=$('mem'); M.innerHTML=''; teamNames().forEach((n,t)=>{ const l=document.createElement('label'); l.textContent=n+' '; const i=document.createElement('input'); i.type='number'; i.min=1; i.max=10; i.value=D.members[t]; i.dataset.t=t; l.appendChild(i); M.appendChild(l) });
-  $('ed').classList.add('show') };
+$('edit').onclick=()=>{ $('src').value=text; $('ed').classList.add('show') };
 $('cancel').onclick=()=>$('ed').classList.remove('show');
-$('save').onclick=()=>{ const r=D.round; if(r===1) D.lists[1]=$('src').value; else D.lists[0]=$('src').value;
-  document.querySelectorAll('#mem input').forEach(i=>D.members[+i.dataset.t]=Math.max(1,Math.min(10,+i.value||1)));
-  D.cur[r]=-1; save(); $('ed').classList.remove('show'); render() };
-$('score').onclick=()=>window.open('score.html','angriff-score');
+$('sample').onclick=()=>{ $('src').value=LIST1 };
+$('save').onclick=()=>{ text=$('src').value; localStorage.setItem(KEY,text); L=parse(text); cur=0; $('ed').classList.remove('show'); render() };
 $('menu').onclick=()=>location.href='index.html';
 addEventListener('keydown',e=>{ if($('ed').classList.contains('show')) return;
-  if(e.key==='ArrowRight') move(1); else if(e.key==='ArrowLeft') move(-1);
-  else if(['1','2','3'].includes(e.key)) award(+e.key-1); });
+  if(e.key==='ArrowRight'||e.key===' '){ e.preventDefault(); move(1) } else if(e.key==='ArrowLeft') move(-1); });
 addEventListener('resize',render);
-addEventListener('storage',e=>{ if(e.key==='angriff-team-score-v1') render() });
-save(); render();
+render();
 </script>
 </body>
 </html>

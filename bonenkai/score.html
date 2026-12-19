@@ -101,7 +101,7 @@ html:fullscreen #bar:hover{opacity:1}
   <h1>チーム対抗戦 得点入力</h1>
   <p class="lead">イントロクイズ（2回戦）とファイブボンバー（各チーム3問）の得点を入れて、最後に「結果発表へ」。入力はこのPCのブラウザに自動保存されます。</p>
   <div class="sec"><h2>チーム名</h2><div class="grid" id="names"></div></div>
-  <div class="sec"><h2>イントロクイズ<small>イントロクイズのページで記録した勝ち抜け順が自動で入る（2回戦、手直しも可）</small></h2><div class="grid" id="intro"></div></div>
+  <div class="sec"><h2>イントロクイズ<small>早く全員が答えたチームから順位をつける（2回戦）</small></h2><div class="grid" id="intro"></div></div>
   <div class="sec"><h2>ファイブボンバー<small>各チーム3問。ファイブボンバー画面で選んだチームのセットに、正解にしたパネルの数が自動で入る（＋−で手直しも可）</small></h2><div class="grid" id="bomber"></div></div>
   <div class="sec" id="tot"><h2>合計 <label class="chk" style="display:inline-flex;margin-left:12px"><input type="checkbox" id="hidetot" checked>合計をぼかす（画面に映しているとき用）</label></h2><div class="grid" id="sums"></div></div>
   <div class="sec"><h2>配点</h2><div class="cfg">
@@ -135,16 +135,6 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 if(S.cfg&&JSON.stringify(S.cfg.intro)==='[30,20,10]'){ S.cfg.intro=[50,30,10]; save(); }
 // ファイブボンバー画面の結果（同じブラウザに保存）から自動入力。結果が更新されたときだけ反映するので、＋−での手直しは次に結果が変わるまで残る。
 const RKEY='angriff-bomber-results';
-// イントロクイズ（intro.html の記録）から順位を自動入力
-function pullIntro(){
-  let D; try{D=JSON.parse(localStorage.getItem('angriff-intro-v1'))}catch(e){} if(!D||!D.rounds) return false;
-  S.iapplied=S.iapplied||[null,null]; let ch=false;
-  [0,1].forEach(r=>{ const R=D.rounds[r]; if(!R) return; const cnt=[0,0,0], fin=[]; R.ans.forEach(a=>{ cnt[a.t]++; if(cnt[a.t]===D.members[a.t]) fin.push(a.t) });
-    const rank=[0,0,0]; fin.forEach((t,k)=>rank[t]=k+1); if(fin.length===2) rank[[0,1,2].find(t=>!fin.includes(t))]=3;
-    const sig=JSON.stringify(rank); if(S.iapplied[r]===sig) return;
-    S.intro[r]=rank; S.iapplied[r]=sig; ch=true; });
-  return ch;
-}
 function pullBomber(){
   let R; try{R=JSON.parse(localStorage.getItem(RKEY))||{}}catch(e){R={}}
   S.bapplied=S.bapplied||{}; let ch=false;
@@ -153,7 +143,6 @@ function pullBomber(){
   [0,1,2].forEach(t=>[0,1,2].forEach(q=>{ const k=t+'-'+q, r=slot[k], C=S.bomber[t][q];
     if(r){ if((S.bapplied[k]||0)<r.ts){ C.n=r.opened.length; C.p=r.n>0&&r.opened.length===r.n; C.auto=true; S.bapplied[k]=r.ts; ch=true } }
     else if(C.auto){ C.n=0; C.p=false; C.auto=false; delete S.bapplied[k]; ch=true } }));
-  if(pullIntro()) ch=true;
   if(ch){ save(); if(typeof build==='function'&&$('input')) build(); }
 }
 const introPt=(r)=>r?(+S.cfg.intro[r-1]||0):0;
@@ -192,7 +181,7 @@ const hideTot=()=>$('tot').classList.toggle('hide',$('hidetot').checked); $('hid
 let rz=0; $('reset').onclick=()=>{ if(Date.now()-rz<3000){ const teams=S.teams.slice(), cfg=S.cfg; S=JSON.parse(JSON.stringify(DEF)); S.teams=teams; S.cfg=cfg; localStorage.removeItem(RKEY); save(); build(); $('reset').textContent='入力をリセット'; rz=0 } else { rz=Date.now(); $('reset').textContent='もう一度押すと得点を消します（チーム名・配点は残る）'; setTimeout(()=>$('reset').textContent='入力をリセット',3000) } };
 $('tomenu').onclick=()=>location.href='index.html';
 pullBomber(); build();
-addEventListener('storage',e=>{ if(e.key===RKEY||e.key==='angriff-intro-v1') pullBomber(); });
+addEventListener('storage',e=>{ if(e.key===RKEY) pullBomber(); });
 addEventListener('focus',pullBomber);
 
 // ---- 結果発表
