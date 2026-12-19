@@ -44,7 +44,7 @@ footer .tip{font-size:13px;color:#a8988f;margin-left:auto}
 <ul id="list"></ul>
 <footer>
   <button id="prev">◀ 前の問題</button><button id="next">次の問題 ▶</button>
-  <button id="open" class="main">問題オープン</button><button id="reset">リセット</button>
+  <button id="open" class="main">問題オープン</button><button id="reset">この問題をリセット</button><button id="resetall">全結果をリセット</button>
   <span class="tip">答えをクリック（または数字キー）で、メイン画面のパネルを正解にする／もう一度で取り消し</span>
 </footer>
 <script>
@@ -93,6 +93,7 @@ $('prev').onclick=()=>send({type:'go',d:-1});
 $('next').onclick=()=>send({type:'go',d:1});
 $('open').onclick=()=>send({type:'uncover'});
 $('reset').onclick=()=>send({type:'reset'});
+let raz=0; $('resetall').onclick=()=>{ const b=$('resetall'); if(Date.now()-raz<3000){ send({type:'resetall'}); b.textContent='全結果をリセット'; raz=0 } else { raz=Date.now(); b.textContent='もう一度押すと全問題の結果を消します'; setTimeout(()=>{ if(raz&&Date.now()-raz>=3000){ b.textContent='全結果をリセット'; raz=0 } },3100) } };
 addEventListener('keydown',e=>{
   if(!S) return;
   if(e.key===' '){e.preventDefault();send({type:'uncover'})}

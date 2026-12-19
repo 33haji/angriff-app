@@ -126,7 +126,8 @@ const RKEY='angriff-bomber-results';
 function pullBomber(){
   let R; try{R=JSON.parse(localStorage.getItem(RKEY))||{}}catch(e){R={}}
   S.bapplied=S.bapplied||{}; let ch=false;
-  Object.values(R).forEach(r=>{ if(!(r.team>=0&&r.team<3&&r.round>=0&&r.round<3)) return; const k=r.team+'-'+r.round;
+  if(R._resetAll&&(S.bapplied._all||0)<R._resetAll){ S.bomber.forEach(t=>t.forEach(c=>{c.n=0;c.p=false;c.auto=false})); S.bapplied={_all:R._resetAll}; ch=true; }
+  Object.keys(R).filter(k=>k[0]!=='_').map(k=>R[k]).forEach(r=>{ if(!(r.team>=0&&r.team<3&&r.round>=0&&r.round<3)) return; const k=r.team+'-'+r.round;
     if((S.bapplied[k]||0)>=r.ts) return; const C=S.bomber[r.team][r.round]; C.n=r.opened.length; C.p=r.n>0&&r.opened.length===r.n; C.auto=true; S.bapplied[k]=r.ts; ch=true; });
   if(ch){ save(); if(typeof build==='function'&&$('input')) build(); }
 }

@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;background:#1c1512;font-family:"Hiragino Sans","N
 #cover.hide{display:none}
 #cover .lb{font-size:56px;font-weight:900;color:#2b2320;margin-top:16px}#cover .lb:empty{display:none}
 #bar{position:absolute;left:0;right:0;bottom:0;height:46px;background:#2b2320;display:flex;align-items:center;gap:8px;padding:0 10px;color:#bbb;font-size:13px}
-#bar button{background:#4a3d37;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+#bar button{white-space:nowrap;flex:none;background:#4a3d37;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
 #bar button:hover{background:#6a5850}
 #bar .sp{flex:1}
 #editor{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:20;user-select:text}
@@ -65,11 +65,12 @@ html:fullscreen #bar:hover{opacity:1}
 <div id="bar">
   <button id="prev">◀ 前の問題</button>
   <button id="next">次の問題 ▶</button>
-  <span id="pos"></span>
+  <span id="pos" style="white-space:nowrap"></span>
   <span class="sp"></span>
-  <span>パネルをタップで正解（もう一度で取消）／ A:残りの答えを見せる（得点なし） ／ R:リセット ／ ←→:問題切替</span>
+  <span class="tip" title="パネルをタップで正解（もう一度で取消）／ A:残りの答えを見せる（得点なし） ／ R:この問題をリセット ／ ←→:問題切替">キー操作 ⓘ</span>
   <button id="all">残りの答えを見せる</button>
-  <button id="reset">リセット</button>
+  <button id="reset">この問題をリセット</button>
+  <button id="resetall">全結果をリセット</button>
   <button id="edit">問題を編集</button>
   <button id="fs">全画面</button>
   <button id="answ">正解ページ</button>
@@ -136,7 +137,7 @@ let questions=parse(localStorage.getItem(KEY)||DEF); if(!questions.length) quest
 let qi=0, opened=new Set(), revealed=new Set(), covered=true, actx;
 // 結果（問題ごとの正解パネル）をこのブラウザに保存。チーム得点ページが読み取って自動入力する。
 const RKEY='angriff-bomber-results';
-const loadR=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||{}}catch(e){return {}}};
+const loadR=()=>{try{const r=JSON.parse(localStorage.getItem(RKEY))||{};return r}catch(e){return {}}};
 function teamOf(i){ const m=(questions[i].label||'').match(/チーム\s*([1-3１-３])/); if(m) return '1１'.includes(m[1])?0:'2２'.includes(m[1])?1:2; return i%3; }
 function roundOf(i){ const t=teamOf(i); let r=0; for(let k=0;k<i;k++) if(teamOf(k)===t) r++; return r; }
 function saveR(){ const R=loadR(); R[qi]={team:teamOf(qi),round:roundOf(qi),n:questions[qi].items.length,opened:[...opened],revealed:[...revealed],q:questions[qi].q,ts:Date.now()}; localStorage.setItem(RKEY,JSON.stringify(R)); }
@@ -184,6 +185,7 @@ if(BC) BC.onmessage=e=>{const m=e.data||{};
   else if(m.type==='uncover') uncover();
   else if(m.type==='all') $('all').click();
   else if(m.type==='reset') $('reset').click();
+  else if(m.type==='resetall') $('resetall').click();
 };
 function beep(freqs,dur=.12){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
@@ -198,6 +200,9 @@ $('cover').onclick=uncover;
 $('prev').onclick=()=>go(-1); $('next').onclick=()=>go(1);
 $('all').onclick=()=>{questions[qi].items.forEach((_,i)=>{if(!opened.has(i)) revealed.add(i)});saveR();render()};
 $('reset').onclick=()=>{opened=new Set();revealed=new Set();saveR();render()};
+let raz=0; $('resetall').onclick=()=>{ const b=$('resetall');
+  if(Date.now()-raz<3000){ localStorage.setItem(RKEY,JSON.stringify({_resetAll:Date.now()})); opened=new Set(); revealed=new Set(); qi=0; covered=true; render(); b.textContent='全結果をリセット'; raz=0; }
+  else { raz=Date.now(); b.textContent='もう一度押すと全問題の結果を消します'; setTimeout(()=>{ if(raz&&Date.now()-raz>=3000){ b.textContent='全結果をリセット'; raz=0 } },3100); } };
 $('answ').onclick=()=>{window.open('bomber-answers.html','angriff-bomber-answers','width=900,height=820')};
 $('menu').onclick=()=>{location.href='index.html'};
 $('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
