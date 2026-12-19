@@ -92,7 +92,7 @@ html:fullscreen #bar:hover{opacity:1}
   <p class="lead">イントロクイズ（2回戦）とファイブボンバー（各チーム3問）の得点を入れて、最後に「結果発表へ」。入力はこのPCのブラウザに自動保存されます。</p>
   <div class="sec"><h2>チーム名</h2><div class="grid" id="names"></div></div>
   <div class="sec"><h2>イントロクイズ<small>早く全員が答えたチームから順位をつける（2回戦）</small></h2><div class="grid" id="intro"></div></div>
-  <div class="sec"><h2>ファイブボンバー<small>各チーム3問。正解数を入れる／その問題の答えを全部当てたら「全問正解」</small></h2><div class="grid" id="bomber"></div></div>
+  <div class="sec"><h2>ファイブボンバー<small>各チーム3問。ファイブボンバー画面で正解にしたパネルの数が自動で入る（＋−で手直しも可）</small></h2><div class="grid" id="bomber"></div></div>
   <div class="sec" id="tot"><h2>合計 <label class="chk" style="display:inline-flex;margin-left:12px"><input type="checkbox" id="hidetot" checked>合計をぼかす（画面に映しているとき用）</label></h2><div class="grid" id="sums"></div></div>
   <div class="sec"><h2>配点</h2><div class="cfg">
     <span>イントロ：1位 <input type="number" id="c_i1">pt　2位 <input type="number" id="c_i2">pt　3位 <input type="number" id="c_i3">pt</span>
@@ -121,6 +121,15 @@ const KEY='angriff-team-score-v1';
 const DEF={teams:['チーム1','チーム2','チーム3'],cfg:{intro:[30,20,10],per:10,perfect:20},intro:[[0,0,0],[0,0,0]],bomber:[0,1,2].map(()=>[0,1,2].map(()=>({n:0,p:false})))};
 let S; try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+// ファイブボンバー画面の結果（同じブラウザに保存）から自動入力。結果が更新されたときだけ反映するので、＋−での手直しは次に結果が変わるまで残る。
+const RKEY='angriff-bomber-results';
+function pullBomber(){
+  let R; try{R=JSON.parse(localStorage.getItem(RKEY))||{}}catch(e){R={}}
+  S.bapplied=S.bapplied||{}; let ch=false;
+  Object.values(R).forEach(r=>{ if(!(r.team>=0&&r.team<3&&r.round>=0&&r.round<3)) return; const k=r.team+'-'+r.round;
+    if((S.bapplied[k]||0)>=r.ts) return; const C=S.bomber[r.team][r.round]; C.n=r.opened.length; C.p=r.n>0&&r.opened.length===r.n; C.auto=true; S.bapplied[k]=r.ts; ch=true; });
+  if(ch){ save(); if(typeof build==='function'&&$('input')) build(); }
+}
 const introPt=(r)=>r?(+S.cfg.intro[r-1]||0):0;
 const bombPt=(c)=>c.n*(+S.cfg.per||0)+(c.p?(+S.cfg.perfect||0):0);
 function score(t){ const i1=introPt(S.intro[0][t]), i2=introPt(S.intro[1][t]), b=S.bomber[t].reduce((s,c)=>s+bombPt(c),0); return {i1,i2,b,total:i1+i2+b}; }
@@ -141,9 +150,9 @@ function build(){
   [0,1,2].forEach(q=>{ B.appendChild(el(`<div class="rh">${q+1}問目</div>`));
     [0,1,2].forEach(t=>{ const C=S.bomber[t][q], c=el('<div class="cell"><div class="step"><button>−</button><b></b><button>＋</button></div><button class="perf">全問正解</button><div class="pt"></div></div>');
       const [m,v,p]=c.firstChild.children; v.textContent=C.n+'個';
-      m.onclick=()=>{C.n=Math.max(0,C.n-1);save();build()}; p.onclick=()=>{C.n=Math.min(30,C.n+1);save();build()};
-      const pf=c.children[1]; pf.classList.toggle('on',C.p); pf.textContent=C.p?'全問正解！':'全問正解'; pf.onclick=()=>{C.p=!C.p;save();build()};
-      c.lastChild.textContent=bombPt(C)+' pt'+(C.p?`（ボーナス+${S.cfg.perfect}）`:''); B.appendChild(c) }) });
+      m.onclick=()=>{C.n=Math.max(0,C.n-1);C.auto=false;save();build()}; p.onclick=()=>{C.n=Math.min(30,C.n+1);C.auto=false;save();build()};
+      const pf=c.children[1]; pf.classList.toggle('on',C.p); pf.textContent=C.p?'全問正解！':'全問正解'; pf.onclick=()=>{C.p=!C.p;C.auto=false;save();build()};
+      c.lastChild.textContent=bombPt(C)+' pt'+(C.p?`（ボーナス+${S.cfg.perfect}）`:'')+(C.auto?'・自動入力':''); B.appendChild(c) }) });
   // 合計
   const T=$('sums'); T.innerHTML='<div></div>'+head();
   [['イントロ',s=>s.i1+s.i2],['ボンバー',s=>s.b],['合計',s=>s.total]].forEach(([lb,f])=>{ T.appendChild(el(`<div class="rh">${lb}</div>`)); [0,1,2].forEach(t=>T.appendChild(el(`<div class="sum">${f(score(t))} pt</div>`))) });
@@ -154,9 +163,11 @@ function heads(){ document.querySelectorAll('#input .th').forEach(h=>{const t=+h
 [['c_i1',v=>S.cfg.intro[0]=v,()=>S.cfg.intro[0]],['c_i2',v=>S.cfg.intro[1]=v,()=>S.cfg.intro[1]],['c_i3',v=>S.cfg.intro[2]=v,()=>S.cfg.intro[2]],['c_b',v=>S.cfg.per=v,()=>S.cfg.per],['c_bp',v=>S.cfg.perfect=v,()=>S.cfg.perfect]]
   .forEach(([id,set,get])=>{ $(id).value=get(); $(id).oninput=()=>{set(+$(id).value||0);save();build()} });
 const hideTot=()=>$('tot').classList.toggle('hide',$('hidetot').checked); $('hidetot').onchange=hideTot; hideTot();
-let rz=0; $('reset').onclick=()=>{ if(Date.now()-rz<3000){ const teams=S.teams.slice(), cfg=S.cfg; S=JSON.parse(JSON.stringify(DEF)); S.teams=teams; S.cfg=cfg; save(); build(); $('reset').textContent='入力をリセット'; rz=0 } else { rz=Date.now(); $('reset').textContent='もう一度押すと得点を消します（チーム名・配点は残る）'; setTimeout(()=>$('reset').textContent='入力をリセット',3000) } };
+let rz=0; $('reset').onclick=()=>{ if(Date.now()-rz<3000){ const teams=S.teams.slice(), cfg=S.cfg; S=JSON.parse(JSON.stringify(DEF)); S.teams=teams; S.cfg=cfg; localStorage.removeItem(RKEY); save(); build(); $('reset').textContent='入力をリセット'; rz=0 } else { rz=Date.now(); $('reset').textContent='もう一度押すと得点を消します（チーム名・配点は残る）'; setTimeout(()=>$('reset').textContent='入力をリセット',3000) } };
 $('tomenu').onclick=()=>location.href='index.html';
-build();
+pullBomber(); build();
+addEventListener('storage',e=>{ if(e.key===RKEY) pullBomber(); });
+addEventListener('focus',pullBomber);
 
 // ---- 結果発表
 const SFX=(()=>{ let ctx, muted=localStorage.getItem('angriff-score-mute')==='1';

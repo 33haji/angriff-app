@@ -23,6 +23,7 @@ html,body{margin:0;height:100%;background:#1c1512;font-family:"Hiragino Sans","N
 .cell.open{background:#fff6d6}
 .cell.open .ans{visibility:visible;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
 .cell.open.nohint .hint{display:none}
+.cell.rev{background:#eee8e4}.cell.rev .ans{visibility:visible;color:#8a7d76}.cell.rev.nohint .hint{display:none}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 #banner{position:absolute;left:40px;right:40px;bottom:40px;height:140px;border-radius:18px;background:linear-gradient(#e8443a,#c22a20);border:5px solid #fff;box-shadow:0 0 0 5px #2b2320;color:#fff;display:flex;align-items:center;justify-content:center;padding:0 40px}
 #qtext{font-weight:900;white-space:nowrap}
@@ -66,8 +67,8 @@ html:fullscreen #bar:hover{opacity:1}
   <button id="next">次の問題 ▶</button>
   <span id="pos"></span>
   <span class="sp"></span>
-  <span>パネルをタップで正解（もう一度で取消）／ A:全部開く ／ R:リセット ／ ←→:問題切替</span>
-  <button id="all">全部開く</button>
+  <span>パネルをタップで正解（もう一度で取消）／ A:残りの答えを見せる（得点なし） ／ R:リセット ／ ←→:問題切替</span>
+  <button id="all">残りの答えを見せる</button>
   <button id="reset">リセット</button>
   <button id="edit">問題を編集</button>
   <button id="fs">全画面</button>
@@ -130,9 +131,16 @@ function parse(text){
   }).filter(Boolean);
 }
 const BQ=window.BOMBER_QUESTIONS, DEF=BQ?BQ.text:SAMPLE;
-if(BQ&&localStorage.getItem(KEY+'-ver')!==BQ.version){ if(localStorage.getItem(KEY)) localStorage.setItem(KEY+'-backup',localStorage.getItem(KEY)); localStorage.removeItem(KEY); localStorage.setItem(KEY+'-ver',BQ.version); }
+if(BQ&&localStorage.getItem(KEY+'-ver')!==BQ.version){ if(localStorage.getItem(KEY)) localStorage.setItem(KEY+'-backup',localStorage.getItem(KEY)); localStorage.removeItem(KEY); localStorage.removeItem('angriff-bomber-results'); localStorage.setItem(KEY+'-ver',BQ.version); }
 let questions=parse(localStorage.getItem(KEY)||DEF); if(!questions.length) questions=parse(DEF);
-let qi=0, opened=new Set(), covered=true, actx;
+let qi=0, opened=new Set(), revealed=new Set(), covered=true, actx;
+// 結果（問題ごとの正解パネル）をこのブラウザに保存。チーム得点ページが読み取って自動入力する。
+const RKEY='angriff-bomber-results';
+const loadR=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||{}}catch(e){return {}}};
+function teamOf(i){ const m=(questions[i].label||'').match(/チーム\s*([1-3１-３])/); if(m) return '1１'.includes(m[1])?0:'2２'.includes(m[1])?1:2; return i%3; }
+function roundOf(i){ const t=teamOf(i); let r=0; for(let k=0;k<i;k++) if(teamOf(k)===t) r++; return r; }
+function saveR(){ const R=loadR(); R[qi]={team:teamOf(qi),round:roundOf(qi),n:questions[qi].items.length,opened:[...opened],revealed:[...revealed],q:questions[qi].q,ts:Date.now()}; localStorage.setItem(RKEY,JSON.stringify(R)); }
+function restore(){ const r=loadR()[qi]; opened=new Set(r?r.opened:[]); revealed=new Set(r&&r.revealed||[]); }
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 function fit(el,max,min,maxW,maxH){
   let s=max; el.style.whiteSpace='nowrap'; el.style.fontSize=s+'px';
@@ -146,7 +154,7 @@ function render(){
   const g=$('grid'); g.innerHTML='';
   g.style.gridTemplateColumns=`repeat(${cols},1fr)`; g.style.gridTemplateRows=`repeat(${rows},1fr)`;
   Q.items.forEach((it,i)=>{
-    const c=document.createElement('div'); c.className='cell'+(it.hint?'':' nohint')+(opened.has(i)?' open':'');
+    const c=document.createElement('div'); c.className='cell'+(it.hint?'':' nohint')+(opened.has(i)?' open':revealed.has(i)?' rev':'');
     c.innerHTML='<div class="no"></div><div class="hint"></div><div class="ans"></div>';
     c.querySelector('.no').textContent=i+1;
     c.querySelector('.hint').textContent=it.hint||'？';
@@ -168,7 +176,7 @@ function render(){
   sync();
 }
 const BC=('BroadcastChannel' in window)?new BroadcastChannel('angriff-bomber'):null;
-function sync(){ if(BC) BC.postMessage({type:'state',qi,total:questions.length,q:questions[qi],opened:[...opened],covered}); }
+function sync(){ if(BC) BC.postMessage({type:'state',qi,total:questions.length,q:questions[qi],opened:[...opened],revealed:[...revealed],covered}); }
 if(BC) BC.onmessage=e=>{const m=e.data||{};
   if(m.type==='req') sync();
   else if(m.type==='toggle'&&!covered&&m.qi===qi) toggle(m.i);
@@ -183,20 +191,20 @@ function beep(freqs,dur=.12){
       const t=actx.currentTime+k*dur;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+dur*2.2);
       o.connect(g).connect(actx.destination);o.start(t);o.stop(t+dur*2.4)})}catch(e){}
 }
-function toggle(i){ if(opened.has(i)){opened.delete(i)}else{opened.add(i);beep([988,1319])} render(); }
-function go(d){ const n=qi+d; if(n<0||n>=questions.length) return; qi=n; opened=new Set(); covered=true; render(); }
+function toggle(i){ if(opened.has(i)){opened.delete(i)}else{opened.add(i);revealed.delete(i);beep([988,1319])} saveR(); render(); }
+function go(d){ const n=qi+d; if(n<0||n>=questions.length) return; qi=n; restore(); covered=true; render(); }
 function uncover(){ if(covered){covered=false;beep([660,880,1175],.09);render()} }
 $('cover').onclick=uncover;
 $('prev').onclick=()=>go(-1); $('next').onclick=()=>go(1);
-$('all').onclick=()=>{questions[qi].items.forEach((_,i)=>opened.add(i));render()};
-$('reset').onclick=()=>{opened=new Set();render()};
+$('all').onclick=()=>{questions[qi].items.forEach((_,i)=>{if(!opened.has(i)) revealed.add(i)});saveR();render()};
+$('reset').onclick=()=>{opened=new Set();revealed=new Set();saveR();render()};
 $('answ').onclick=()=>{window.open('bomber-answers.html','angriff-bomber-answers','width=900,height=820')};
 $('menu').onclick=()=>{location.href='index.html'};
 $('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
 $('edit').onclick=()=>{$('src').value=localStorage.getItem(KEY)||DEF;$('editor').classList.add('show')};
 $('cancel').onclick=()=>$('editor').classList.remove('show');
 $('sample').onclick=()=>{$('src').value=DEF};
-$('save').onclick=()=>{const p=parse($('src').value); if(!p.length) return; localStorage.setItem(KEY,$('src').value); questions=p; qi=0; opened=new Set(); covered=true; $('editor').classList.remove('show'); render();};
+$('save').onclick=()=>{const p=parse($('src').value); if(!p.length) return; localStorage.setItem(KEY,$('src').value); questions=p; qi=0; localStorage.removeItem(RKEY); opened=new Set(); revealed=new Set(); covered=true; $('editor').classList.remove('show'); render();};
 addEventListener('keydown',e=>{
   if($('editor').classList.contains('show')) return;
   if(e.key===' '){e.preventDefault();uncover()}
@@ -207,7 +215,8 @@ addEventListener('keydown',e=>{
   else if(/^[0-9]$/.test(e.key)&&!covered){const i=e.key==='0'?9:+e.key-1; if(i<questions[qi].items.length) toggle(i)}
 });
 function scale(){const w=$('wrap');const s=Math.min(w.clientWidth/1600,w.clientHeight/900);$('stage').style.transform=`scale(${s})`}
-addEventListener('resize',scale); document.addEventListener('fullscreenchange',()=>setTimeout(scale,50)); scale(); render();
+addEventListener('resize',scale); document.addEventListener('fullscreenchange',()=>setTimeout(scale,50)); scale(); restore(); render();
+addEventListener('storage',e=>{ if(e.key===RKEY){ restore(); render(); } });
 </script>
 </body>
 </html>
