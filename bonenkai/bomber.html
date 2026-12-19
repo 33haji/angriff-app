@@ -52,6 +52,22 @@ html:fullscreen #bar{opacity:0;z-index:15;transition:opacity .2s}
 html:fullscreen #bar:hover{opacity:1}
 /* 上下の赤・白・緑のしま模様は使わない */
 #stage::before,#stage::after{display:none}
+#plist{position:fixed;inset:0;background:rgba(20,16,14,.96);z-index:40;display:none;flex-direction:column;color:#fff;font-family:inherit}
+#plist.show{display:flex}
+#plist .ph{flex:none;display:flex;align-items:center;gap:10px;padding:12px 18px;background:#2b2320;border-bottom:3px solid #d8352a}
+#plist .ph b{font-size:20px}#plist .ph .sp{flex:1}
+#plist .ph button{background:#4a3d37;color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+#plist .pb{flex:1;overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px;align-content:start}
+.pc{background:#3a302c;border-radius:12px;padding:12px 14px;cursor:pointer;border:2px solid transparent}
+.pc:hover{border-color:#d8352a}.pc.cur{border-color:#f5c542}
+.pc .pt{display:flex;gap:8px;align-items:baseline}.pc .pn{font-size:20px;font-weight:900;color:#ff6b5e}.pc .pl{font-size:15px;font-weight:800;color:#f5c542}
+.pc .pr{margin-left:auto;font-size:12px;font-weight:700;color:#2ecc71}
+.pc .pq{font-size:15px;font-weight:800;margin:6px 0 8px;line-height:1.4}
+.pc ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr;gap:2px;font-size:15px}
+.pc li{display:flex;gap:6px;flex-wrap:wrap}.pc li i{font-style:normal;color:#a8988f;width:1.4em;text-align:right;flex:none}
+.pc li .a{color:#ffd84d;font-weight:800}.pc li .h{color:#e8dcd5}
+#plist.noans .pc li .a{visibility:hidden}
+.pc li.ok .a{color:#8fe3b0}
 </style>
 </head>
 <body>
@@ -62,6 +78,7 @@ html:fullscreen #bar:hover{opacity:1}
     <div id="cover"><div class="n"></div><div class="lb"></div><div class="s">タップ または スペースキーで問題オープン</div></div>
   </div>
 </div>
+<div id="plist"><div class="ph"><b>問題一覧</b><span id="plc" style="color:#cbbdb5;font-size:14px"></span><span class="sp"></span><button id="plans">正解：表示</button><button id="plclose">閉じる（Esc）</button></div><div class="pb" id="plb"></div></div>
 <div id="bar">
   <button id="prev">◀ 前の問題</button>
   <button id="next">次の問題 ▶</button>
@@ -71,6 +88,7 @@ html:fullscreen #bar:hover{opacity:1}
   <button id="all">残りの答えを見せる</button>
   <button id="reset">この問題をリセット</button>
   <button id="resetall">全結果をリセット</button>
+  <button id="plbtn">問題一覧</button>
   <button id="edit">問題を編集</button>
   <button id="fs">全画面</button>
   <button id="answ">正解ページ</button>
@@ -207,10 +225,30 @@ $('answ').onclick=()=>{window.open('bomber-answers.html','angriff-bomber-answers
 $('menu').onclick=()=>{location.href='index.html'};
 $('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
 $('edit').onclick=()=>{$('src').value=localStorage.getItem(KEY)||DEF;$('editor').classList.add('show')};
+function buildList(){
+  const R=loadR(), B=$('plb'); B.innerHTML='';
+  $('plc').textContent=`全${questions.length}問・クリックでその問題へ移動（表紙から）`;
+  questions.forEach((Q,i)=>{ const r=R[i], ok=new Set(r?r.opened:[]);
+    const c=document.createElement('div'); c.className='pc'+(i===qi?' cur':'');
+    c.innerHTML='<div class="pt"><span class="pn"></span><span class="pl"></span><span class="pr"></span></div><div class="pq"></div><ol></ol>';
+    c.querySelector('.pn').textContent=`第${i+1}問`; c.querySelector('.pl').textContent=Q.label||'';
+    c.querySelector('.pr').textContent=r&&ok.size?`正解 ${ok.size} / ${Q.items.length}`:'';
+    c.querySelector('.pq').textContent=Q.q;
+    const ol=c.querySelector('ol');
+    Q.items.forEach((it,k)=>{ const li=document.createElement('li'); if(ok.has(k)) li.className='ok';
+      li.innerHTML='<i></i><span class="h"></span><span class="a"></span>';
+      li.querySelector('i').textContent=(k+1)+'.'; li.querySelector('.h').textContent=it.hint?it.hint+' →':''; li.querySelector('.a').textContent=it.ans; ol.appendChild(li) });
+    c.onclick=()=>{ qi=i; restore(); covered=true; render(); $('plist').classList.remove('show') };
+    B.appendChild(c) });
+}
+$('plbtn').onclick=()=>{ buildList(); $('plist').classList.add('show') };
+$('plclose').onclick=()=>$('plist').classList.remove('show');
+$('plans').onclick=()=>{ const on=$('plist').classList.toggle('noans'); $('plans').textContent=on?'正解：非表示':'正解：表示' };
 $('cancel').onclick=()=>$('editor').classList.remove('show');
 $('sample').onclick=()=>{$('src').value=DEF};
 $('save').onclick=()=>{const p=parse($('src').value); if(!p.length) return; localStorage.setItem(KEY,$('src').value); questions=p; qi=0; localStorage.removeItem(RKEY); opened=new Set(); revealed=new Set(); covered=true; $('editor').classList.remove('show'); render();};
 addEventListener('keydown',e=>{
+  if($('plist').classList.contains('show')){ if(e.key==='Escape') $('plist').classList.remove('show'); return; }
   if($('editor').classList.contains('show')) return;
   if(e.key===' '){e.preventDefault();uncover()}
   else if(e.key==='ArrowRight') go(1);
