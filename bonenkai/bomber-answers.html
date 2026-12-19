@@ -59,8 +59,8 @@ let S=null, lastSeen=0;
 function render(){
   if(!S) return;
   $('wait').style.display='none';
-  $('no').textContent=`第${S.qi+1}問 / 全${S.total}問`;
-  $('lb').textContent=S.q.label||'';
+  $('no').textContent=S.title||`第${S.qi+1}問`;
+  $('lb').textContent=S.team?`挑戦：${S.team}`:'';
   $('q').textContent=S.q.q;
   $('cnt').textContent=(S.covered?'表紙を表示中（まだ問題は見えていません）':'出題中')+`　正解 ${S.opened.length} / ${S.q.items.length}`;
   const L=$('list'); L.innerHTML='';

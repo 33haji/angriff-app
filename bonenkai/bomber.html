@@ -32,6 +32,15 @@ html,body{margin:0;height:100%;background:#1c1512;font-family:"Hiragino Sans","N
 #cover .n{font-size:190px;font-weight:900;color:#d8352a;line-height:1}
 #cover .s{font-size:40px;font-weight:700;color:#7a6a62;margin-top:30px}
 #cover.hide{display:none}
+#cover .tm{margin-top:34px;display:flex;flex-direction:column;align-items:center;gap:12px;cursor:default}
+#cover .tm .q{font-size:30px;font-weight:800;color:#7a6a62}
+#cover .tm .bs{display:flex;gap:16px}
+#cover .tm button{font:inherit;font-size:34px;font-weight:900;padding:12px 30px;border-radius:14px;border:4px solid #2b2320;background:#fff;color:#2b2320;cursor:pointer}
+#cover .tm button.on{color:#fff;border-color:#2b2320}
+#cover .tm button.t0.on{background:#d8352a}#cover .tm button.t1.on{background:#2a6fd8}#cover .tm button.t2.on{background:#1f8a4c}
+#cover .tm .used{opacity:.45}
+#cover .tm .warn{font-size:26px;font-weight:800;color:#d8352a}
+#cover .tm:empty{display:none}
 #cover .lb{font-size:56px;font-weight:900;color:#2b2320;margin-top:16px}#cover .lb:empty{display:none}
 #bar{position:absolute;left:0;right:0;bottom:0;height:46px;background:#2b2320;display:flex;align-items:center;gap:8px;padding:0 10px;color:#bbb;font-size:13px}
 #bar button{white-space:nowrap;flex:none;background:#4a3d37;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
@@ -80,7 +89,7 @@ html:fullscreen #bar:hover{opacity:1}
   <div id="stage">
     <div id="grid"></div>
     <div id="banner"><div id="count"></div><div id="qtext"></div></div>
-    <div id="cover"><div class="n"></div><div class="lb"></div><div class="s">タップ または スペースキーで問題オープン</div></div>
+    <div id="cover"><div class="n"></div><div class="lb"></div><div class="tm"></div><div class="s">タップ または スペースキーで問題オープン</div></div>
   </div>
 </div>
 <div id="plist"><div class="ph"><b>問題一覧</b><span id="plc" style="color:#cbbdb5;font-size:14px"></span><span class="sp"></span><button id="plans">正解：表示</button><button id="plclose">閉じる（Esc）</button></div><div class="pb" id="plb"></div></div>
@@ -101,7 +110,7 @@ html:fullscreen #bar:hover{opacity:1}
 </div>
 <div id="editor"><div class="box">
   <b>問題の編集（このPCのブラウザに保存されます）</b>
-  <pre># チーム1・簡単     ← 先頭の「#」行は表紙に出る見出し（省略可）
+  <pre># セットA・簡単     ← 「# セット名・簡単／普通／難しい」。「# 例題」は得点なしの例題
 Q. 問題文
 ヒント | 答え      ← ヒントなしの問題は「答え」だけを書く
 （問題と問題の間は空行を1行あける）</pre>
@@ -155,15 +164,27 @@ function parse(text){
   }).filter(Boolean);
 }
 const BQ=window.BOMBER_QUESTIONS, DEF=BQ?BQ.text:SAMPLE;
-if(BQ&&localStorage.getItem(KEY+'-ver')!==BQ.version){ if(localStorage.getItem(KEY)) localStorage.setItem(KEY+'-backup',localStorage.getItem(KEY)); localStorage.removeItem(KEY); localStorage.removeItem('angriff-bomber-results'); localStorage.setItem(KEY+'-ver',BQ.version); }
+if(BQ&&localStorage.getItem(KEY+'-ver')!==BQ.version){ if(localStorage.getItem(KEY)) localStorage.setItem(KEY+'-backup',localStorage.getItem(KEY)); localStorage.removeItem(KEY); localStorage.removeItem('angriff-bomber-results'); localStorage.removeItem('angriff-bomber-sets'); localStorage.setItem(KEY+'-ver',BQ.version); }
 let questions=parse(localStorage.getItem(KEY)||DEF); if(!questions.length) questions=parse(DEF);
 let qi=0, opened=new Set(), revealed=new Set(), covered=true, actx;
 // 結果（問題ごとの正解パネル）をこのブラウザに保存。チーム得点ページが読み取って自動入力する。
 const RKEY='angriff-bomber-results';
 const loadR=()=>{try{const r=JSON.parse(localStorage.getItem(RKEY))||{};return r}catch(e){return {}}};
-function teamOf(i){ const m=(questions[i].label||'').match(/チーム\s*([1-3１-３])/); if(m) return '1１'.includes(m[1])?0:'2２'.includes(m[1])?1:2; return i%3; }
-function roundOf(i){ const t=teamOf(i); let r=0; for(let k=0;k<i;k++) if(teamOf(k)===t) r++; return r; }
-function saveR(){ const R=loadR(); R[qi]={team:teamOf(qi),round:roundOf(qi),n:questions[qi].items.length,opened:[...opened],revealed:[...revealed],q:questions[qi].q,ts:Date.now()}; localStorage.setItem(RKEY,JSON.stringify(R)); }
+const LV=['簡単','普通','難しい'];
+function meta(i){ const lb=questions[i].label||''; const practice=/例題/.test(lb);
+  const sm=lb.match(/セット\s*([^・\s]+)/); const set=practice?null:(sm?sm[1]:String.fromCharCode(65+Math.floor(i/3)));
+  let lv=LV.findIndex(x=>lb.includes(x)); let idx=0; for(let k=0;k<i;k++){ if(meta0(k)===set) idx++ } if(lv<0) lv=Math.min(idx,2);
+  return {practice,set,lv,idx}; }
+function meta0(i){ const lb=questions[i].label||''; if(/例題/.test(lb)) return null; const sm=lb.match(/セット\s*([^・\s]+)/); return sm?sm[1]:String.fromCharCode(65+Math.floor(i/3)); }
+function title(i){ const m=meta(i); return m.practice?'例題':`セット${m.set}・${m.idx+1}問目（${LV[m.lv]}）`; }
+const SKEY='angriff-bomber-sets';
+const loadSets=()=>{try{return JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){return {}}};
+function teamNames(){ try{const t=JSON.parse(localStorage.getItem('angriff-team-score-v1')).teams; if(t&&t.length===3) return t}catch(e){} return ['チーム1','チーム2','チーム3']; }
+function teamOf(i){ const m=meta(i); if(m.practice) return -1; const v=loadSets()[m.set]; return (v>=0&&v<3)?v:-1; }
+function roundOf(i){ return meta(i).lv; }
+function setTeam(set,t){ const S=loadSets(); Object.keys(S).forEach(k=>{ if(S[k]===t) delete S[k] }); if(t>=0) S[set]=t; else delete S[set]; localStorage.setItem(SKEY,JSON.stringify(S));
+  const R=loadR(), now=Date.now(); Object.keys(R).forEach(k=>{ const i=+k; if(!(i<questions.length)) return; const r=R[k]; const nt=teamOf(i); if(r.team!==nt){ r.team=nt; r.ts=now } }); localStorage.setItem(RKEY,JSON.stringify(R)); render(); }
+function saveR(){ const R=loadR(); R[qi]={team:teamOf(qi),round:roundOf(qi),practice:meta(qi).practice,n:questions[qi].items.length,opened:[...opened],revealed:[...revealed],q:questions[qi].q,ts:Date.now()}; localStorage.setItem(RKEY,JSON.stringify(R)); }
 function restore(){ const r=loadR()[qi]; opened=new Set(r?r.opened:[]); revealed=new Set(r&&r.revealed||[]); }
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 function fit(el,max,min,maxW,maxH){
@@ -192,15 +213,23 @@ function render(){
   });
   fit($('qtext'),58,26,1420,130);
   $('count').textContent=`${opened.size} / ${n}`;
-  $('pos').textContent=`第${qi+1}問 / 全${questions.length}問`;
+  $('pos').textContent=title(qi);
   $('cover').classList.toggle('hide',!covered);
-  $('cover').querySelector('.n').textContent=`第${qi+1}問`;
-  $('cover').querySelector('.lb').textContent=questions[qi].label||'';
+  const M=meta(qi); $('cover').querySelector('.n').textContent=M.practice?'例題':`セット${M.set}`;
+  $('cover').querySelector('.lb').textContent=M.practice?'得点には入りません':`${M.idx+1}問目・${LV[M.lv]}`;
+  const TM=$('cover').querySelector('.tm'); TM.innerHTML='';
+  if(!M.practice){ const names=teamNames(), S=loadSets(), cur=S[M.set];
+    const q=document.createElement('div'); q.className='q'; q.textContent='このセットに挑戦するチーム'; TM.appendChild(q);
+    const bs=document.createElement('div'); bs.className='bs'; TM.appendChild(bs);
+    names.forEach((nm,t)=>{ const b=document.createElement('button'); b.className='t'+t+(cur===t?' on':''); b.textContent=nm;
+      const other=Object.keys(S).find(k=>S[k]===t&&k!==M.set); if(other&&cur!==t){ b.classList.add('used'); b.title=`セット${other}で選択中`; }
+      b.onclick=e=>{ e.stopPropagation(); setTeam(M.set,cur===t?-1:t) }; bs.appendChild(b) });
+    if(!(cur>=0)){ const w=document.createElement('div'); w.className='warn'; w.textContent='チームを選ぶと、得点が自動で入ります'; TM.appendChild(w) } }
   $('qtext').textContent=Q.q; fit($('qtext'),58,26,1420,130);
   sync();
 }
 const BC=('BroadcastChannel' in window)?new BroadcastChannel('angriff-bomber'):null;
-function sync(){ if(BC) BC.postMessage({type:'state',qi,total:questions.length,q:questions[qi],opened:[...opened],revealed:[...revealed],covered}); }
+function sync(){ if(BC) BC.postMessage({type:'state',qi,total:questions.length,q:questions[qi],title:title(qi),team:(teamOf(qi)>=0?teamNames()[teamOf(qi)]:''),opened:[...opened],revealed:[...revealed],covered}); }
 if(BC) BC.onmessage=e=>{const m=e.data||{};
   if(m.type==='req') sync();
   else if(m.type==='toggle'&&!covered&&m.qi===qi) toggle(m.i);
@@ -224,7 +253,7 @@ $('prev').onclick=()=>go(-1); $('next').onclick=()=>go(1);
 $('all').onclick=()=>{questions[qi].items.forEach((_,i)=>{if(!opened.has(i)) revealed.add(i)});saveR();render()};
 $('reset').onclick=()=>{opened=new Set();revealed=new Set();saveR();render()};
 let raz=0; $('resetall').onclick=()=>{ const b=$('resetall');
-  if(Date.now()-raz<3000){ localStorage.setItem(RKEY,JSON.stringify({_resetAll:Date.now()})); opened=new Set(); revealed=new Set(); qi=0; covered=true; render(); b.textContent='全結果をリセット'; raz=0; }
+  if(Date.now()-raz<3000){ localStorage.setItem(RKEY,JSON.stringify({_resetAll:Date.now()})); localStorage.removeItem(SKEY); opened=new Set(); revealed=new Set(); qi=0; covered=true; render(); b.textContent='全結果をリセット'; raz=0; }
   else { raz=Date.now(); b.textContent='もう一度押すと全問題の結果を消します'; setTimeout(()=>{ if(raz&&Date.now()-raz>=3000){ b.textContent='全結果をリセット'; raz=0 } },3100); } };
 $('answ').onclick=()=>{window.open('bomber-answers.html','angriff-bomber-answers','width=900,height=820')};
 $('menu').onclick=()=>{location.href='index.html'};
@@ -232,11 +261,11 @@ $('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():docume
 $('edit').onclick=()=>{$('src').value=localStorage.getItem(KEY)||DEF;$('editor').classList.add('show')};
 function buildList(){
   const R=loadR(), B=$('plb'); B.innerHTML='';
-  $('plc').textContent=`全${questions.length}問・クリックでその問題へ移動（表紙から）`;
+  $('plc').textContent='クリックでその問題へ移動（表紙から）';
   questions.forEach((Q,i)=>{ const r=R[i], ok=new Set(r?r.opened:[]);
     const c=document.createElement('div'); c.className='pc'+(i===qi?' cur':'');
     c.innerHTML='<div class="pt"><span class="pn"></span><span class="pl"></span><span class="pr"></span></div><div class="pq"></div><ol></ol>';
-    c.querySelector('.pn').textContent=`第${i+1}問`; c.querySelector('.pl').textContent=Q.label||'';
+    const MI=meta(i), tt=teamOf(i); c.querySelector('.pn').textContent=MI.practice?'例題':`セット${MI.set}`; c.querySelector('.pl').textContent=MI.practice?'得点なし':`${MI.idx+1}問目・${LV[MI.lv]}`+(tt>=0?`　${teamNames()[tt]}`:'');
     c.querySelector('.pr').textContent=r&&ok.size?`正解 ${ok.size} / ${Q.items.length}`:'';
     c.querySelector('.pq').textContent=Q.q;
     const ol=c.querySelector('ol');
@@ -264,7 +293,7 @@ addEventListener('keydown',e=>{
 });
 function scale(){const w=$('wrap');const s=Math.min(w.clientWidth/1600,w.clientHeight/900);$('stage').style.transform=`scale(${s})`}
 addEventListener('resize',scale); document.addEventListener('fullscreenchange',()=>setTimeout(scale,50)); scale(); restore(); render();
-addEventListener('storage',e=>{ if(e.key===RKEY){ restore(); render(); } });
+addEventListener('storage',e=>{ if(e.key===RKEY){ restore(); render(); } else if(e.key===SKEY||e.key==='angriff-team-score-v1') render(); });
 </script>
 </body>
 </html>
