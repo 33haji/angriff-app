@@ -118,9 +118,11 @@ html:fullscreen #bar:hover{opacity:1}
 <script>
 const $=id=>document.getElementById(id);
 const KEY='angriff-team-score-v1';
-const DEF={teams:['チーム1','チーム2','チーム3'],cfg:{intro:[30,20,10],per:10,perfect:20},intro:[[0,0,0],[0,0,0]],bomber:[0,1,2].map(()=>[0,1,2].map(()=>({n:0,p:false})))};
+const DEF={teams:['チーム1','チーム2','チーム3'],cfg:{intro:[50,30,10],per:10,perfect:20},intro:[[0,0,0],[0,0,0]],bomber:[0,1,2].map(()=>[0,1,2].map(()=>({n:0,p:false})))};
 let S; try{S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=JSON.parse(JSON.stringify(DEF))}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+// 旧初期値（30/20/10）のままなら新しい初期値（50/30/10）に置き換える
+if(S.cfg&&JSON.stringify(S.cfg.intro)==='[30,20,10]'){ S.cfg.intro=[50,30,10]; save(); }
 // ファイブボンバー画面の結果（同じブラウザに保存）から自動入力。結果が更新されたときだけ反映するので、＋−での手直しは次に結果が変わるまで残る。
 const RKEY='angriff-bomber-results';
 function pullBomber(){
