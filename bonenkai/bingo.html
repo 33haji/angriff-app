@@ -149,12 +149,16 @@ let D; try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D) D={view:'draw',drawn:[],n:6,prizes:[],rv:-1};
 const fixPrizes=()=>{ while(D.prizes.length<D.n) D.prizes.push({name:'',winner:''}); };
 fixPrizes();
+// 最初から入れておく景品（6番＝最後に発表）。画像は司会PCで別の画像を登録すればそちらが優先。
+const PRESET={5:{name:'6ヶ月参加費無料',img:'bingo/prize-free6.jpg',id:'free6'}};
+D.presets=D.presets||{};
+Object.entries(PRESET).forEach(([i,v])=>{ if(D.presets[v.id]) return; D.presets[v.id]=1; if(D.prizes[i]&&!D.prizes[i].name) D.prizes[i].name=v.name; });
 const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
 // ---- 画像（IndexedDB）
 const IDB=(()=>{ let dbp; const open=()=>dbp=dbp||new Promise((res,rej)=>{const r=indexedDB.open('angriff-bingo-images',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
   const tx=async(m,f)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('img',m),s=t.objectStore('img'),q=f(s);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
   return {get:k=>tx('readonly',s=>s.get(k)),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}; })();
-const urls={}; async function imgURL(i){ if(urls[i]!==undefined) return urls[i]; const b=await IDB.get(i).catch(()=>null); urls[i]=b?URL.createObjectURL(b):null; return urls[i]; }
+const urls={}; async function imgURL(i){ if(urls[i]!==undefined) return urls[i]; const b=await IDB.get(i).catch(()=>null); urls[i]=b?URL.createObjectURL(b):(PRESET[i]?PRESET[i].img:null); return urls[i]; }
 const SFX=(()=>{ let ctx, muted=localStorage.getItem('angriff-bingo-mute')==='1';
   const ac=()=>{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); return ctx};
   function tone(f,at,d,type='triangle',v=.18,f2){const c=ac(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
@@ -284,7 +288,7 @@ async function buildEd(){ $('pnum').value=D.n; const L=$('plist'); L.innerHTML='
     r.innerHTML='<b></b><input type="text" placeholder="景品名"><div class="th"></div><label class="up">画像を選ぶ<input type="file" accept="image/*" hidden></label>';
     r.querySelector('b').textContent=i+1; const inp=r.querySelector('input[type=text]'); inp.value=p.name; inp.oninput=()=>{ p.name=inp.value; save() };
     const th=r.querySelector('.th'); const u=await imgURL(i); if(u) th.style.backgroundImage=`url("${u}")`;
-    r.querySelector('input[type=file]').onchange=async ev=>{ const f=ev.target.files[0]; if(!f) return; await IDB.put(i,f); if(urls[i]) URL.revokeObjectURL(urls[i]); delete urls[i]; const nu=await imgURL(i); th.style.backgroundImage=`url("${nu}")`; };
+    r.querySelector('input[type=file]').onchange=async ev=>{ const f=ev.target.files[0]; if(!f) return; await IDB.put(i,f); if(urls[i]&&urls[i].startsWith('blob:')) URL.revokeObjectURL(urls[i]); delete urls[i]; const nu=await imgURL(i); th.style.backgroundImage=`url("${nu}")`; };
     L.appendChild(r) } }
 $('cfg').onclick=()=>{ buildEd(); $('ed').classList.add('show') };
 $('edclose').onclick=()=>{ $('ed').classList.remove('show'); render() };
