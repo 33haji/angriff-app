@@ -66,6 +66,7 @@ h2.ttl{position:absolute;left:0;right:0;top:26px;margin:0;text-align:center;font
 #rv img{max-width:900px;max-height:640px;border-radius:18px;box-shadow:0 16px 40px rgba(0,0,0,.25);animation:hit .6s cubic-bezier(.2,1.6,.4,1)}
 #rv .noimg{width:700px;height:420px;border-radius:18px;border:5px dashed #c4b6ad;display:flex;align-items:center;justify-content:center;font-size:34px;color:#a8988f;font-weight:800}
 #rv .pn{font-size:60px;font-weight:900;color:#e0392d;margin-top:10px}#rv .pn:empty{display:none}
+#rv .last{font-size:34px;font-weight:900;color:#e0392d;margin-bottom:4px;animation:hit .6s cubic-bezier(.2,1.6,.4,1)}
 #rv .nx{position:absolute;bottom:18px;font-size:26px;font-weight:800;color:#a8988f}
 #all{position:absolute;left:60px;right:60px;top:130px;bottom:60px;display:grid;gap:22px}
 #all .it{background:#fff;border:5px solid #2b2320;border-radius:18px;display:flex;flex-direction:column;align-items:center;padding:10px;overflow:hidden}
@@ -90,11 +91,11 @@ html:fullscreen #bar:hover{opacity:1}
 #ed{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:30}
 #ed.show{display:flex}
 #ed .box{background:#2b2320;color:#fff;border-radius:12px;padding:18px;width:min(980px,96vw);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
-#ed .r{display:grid;grid-template-columns:56px 120px auto 1fr;gap:10px;align-items:center;background:#3a302c;border-radius:10px;padding:8px 10px}
-#ed .r b{font-size:20px;text-align:center}
+#ed .r{display:grid;grid-template-columns:90px 120px auto auto auto 1fr;gap:10px;align-items:center;background:#3a302c;border-radius:10px;padding:8px 10px}
+#ed .r b{font-size:20px;text-align:center;line-height:1.1}#ed .r b small{display:block;font-size:12px;color:#ffd84d}#ed .r button.up{border:0;font-family:inherit;cursor:pointer}#ed .r .up.fr{background:#7a5a10}
 #ed input[type=text]{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid #5a4c46;background:#1f1a18;color:#fff}
 #ed .th{width:120px;height:80px;border-radius:6px;background:#1f1a18 center/contain no-repeat;border:1px solid #5a4c46}
-#ed label.up{background:#4a3f3a;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+#ed .r .up{color:#fff;background:#4a3f3a;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
 #ed .row{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 #ed .row button{border:0;border-radius:8px;padding:8px 16px;font-weight:700;background:#4a3f3a;color:#fff}
 #ed .row button.main{background:#d8352a}
@@ -137,7 +138,7 @@ html:fullscreen #bar:hover{opacity:1}
 </div>
 <div id="ed"><div class="box">
   <b style="font-size:20px">景品の設定</b>
-  <div class="hint">景品ごとに画像を登録します（景品名は画像の中に入れてください）。画像はこのPCのブラウザだけに保存され、「③ 中身発表」まで画面には出ません。6番は「6ヶ月参加費無料」の画像が最初から入っています（別の画像を選べば差し替え）。</div>
+  <div class="hint">1番が一番豪華、番号が大きいほど控えめな景品として画像を登録します（景品名は画像の中）。ビンゴ中に選ぶ箱の番号とはランダムに対応し、中身発表は控えめな景品から順に、最後に1番を発表します。「6ヶ月参加費無料」の画像はボタンで好きな番号に入れられます。画像はこのPCのブラウザだけに保存されます。</div>
   <div class="row" style="justify-content:flex-start"><span>景品の数</span><input type="number" id="pnum" min="1" max="12" style="width:70px;font:inherit;padding:4px 6px"></div>
   <div id="plist"></div>
   <div class="row"><button id="edclose" class="main">閉じる</button></div>
@@ -149,16 +150,19 @@ let D; try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!D) D={view:'draw',drawn:[],n:6,prizes:[],rv:-1};
 const fixPrizes=()=>{ while(D.prizes.length<D.n) D.prizes.push({name:'',winner:''}); };
 fixPrizes();
-// 最初から入れておく景品（6番＝最後に発表）。画像は司会PCで別の画像を登録すればそちらが優先。
-const PRESET={5:{name:'6ヶ月参加費無料',img:'bingo/prize-free6.jpg?v=2',id:'free6'}};
-D.presets=D.presets||{};
-Object.entries(PRESET).forEach(([i,v])=>{ if(D.presets[v.id]) return; D.presets[v.id]=1; if(D.prizes[i]&&!D.prizes[i].name) D.prizes[i].name=v.name; });
+// 景品の番号＝豪華さの順（1番が一番豪華）。ビンゴ中に選ぶ箱の番号とはランダムに対応させる（D.perm[箱]=景品の番号）。
+// 中身発表は控えめな景品（大きい番号）から順に。
+const FREE_IMG='bingo/prize-free6.jpg?v=2';  // 「6ヶ月参加費無料」の同梱画像。D.freeSlot の番号に入る
+if(D.freeSlot===undefined) D.freeSlot=5;
+function shufflePerm(){ const a=[...Array(D.n).keys()]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } D.perm=a; }
+if(!Array.isArray(D.perm)||D.perm.length!==D.n||[...D.perm].sort((x,y)=>x-y).some((v,i)=>v!==i)) shufflePerm();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
 // ---- 画像（IndexedDB）
 const IDB=(()=>{ let dbp; const open=()=>dbp=dbp||new Promise((res,rej)=>{const r=indexedDB.open('angriff-bingo-images',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
   const tx=async(m,f)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('img',m),s=t.objectStore('img'),q=f(s);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
   return {get:k=>tx('readonly',s=>s.get(k)),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}; })();
-const urls={}; async function imgURL(i){ if(urls[i]!==undefined) return urls[i]; const b=await IDB.get(i).catch(()=>null); urls[i]=b?URL.createObjectURL(b):(PRESET[i]?PRESET[i].img:null); return urls[i]; }
+const urls={}; async function imgURL(i){ if(urls[i]!==undefined) return urls[i]; const b=await IDB.get(i).catch(()=>null); urls[i]=b?URL.createObjectURL(b):(i===D.freeSlot?FREE_IMG:null); return urls[i]; }
+function dropURL(i){ if(urls[i]&&String(urls[i]).startsWith('blob:')) URL.revokeObjectURL(urls[i]); delete urls[i]; }
 const SFX=(()=>{ let ctx, muted=localStorage.getItem('angriff-bingo-mute')==='1';
   const ac=()=>{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); return ctx};
   function tone(f,at,d,type='triangle',v=.18,f2){const c=ac(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
@@ -237,7 +241,7 @@ function renderGift(){
   const left=D.prizes.slice(0,n).filter(p=>!p.winner).length;
   status(); $('gmsg').textContent=left?`のこり ${left} 個`:'すべての景品の持ち主が決まりました！「③ 中身発表」へ';
 }
-function openPick(i){ picking=i; const p=D.prizes[i]; $('pick').querySelector('.pt').textContent=`${i+1}番の景品をえらんだ人`; $('pname').value=p.winner||''; $('pclear').style.display=p.winner?'':'none';
+function openPick(i){ picking=i; const p=D.prizes[i]; $('pick').querySelector('.pt').textContent=`${i+1}番の箱をえらんだ人`; $('pname').value=p.winner||''; $('pclear').style.display=p.winner?'':'none';
   $('pick').classList.add('on'); setTimeout(()=>$('pname').focus(),30); }
 function closePick(){ $('pick').classList.remove('on'); picking=-1; }
 $('pcancel').onclick=closePick;
@@ -245,26 +249,27 @@ $('pclear').onclick=()=>{ D.prizes[picking].winner=''; save(); closePick(); rend
 $('pok').onclick=()=>{ const v=$('pname').value.trim(); if(!v){ $('pname').focus(); return; } const was=D.prizes[picking].winner; D.prizes[picking].winner=v; save(); const i=picking; closePick(); renderGift();
   if(!was){ SFX.fanfare(false); const el=$('boxes').children[i]; const [x,y]=FX.at(el); FX.burst(x,y,60); } };
 $('pname').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); $('pok').click() } else if(e.key==='Escape') closePick(); });
-dbl($('rgift'),'景品の選択をリセット','もう一度押すと選んだ人を全部消します',()=>{ D.prizes.forEach(p=>p.winner=''); D.rv=-1; save(); renderGift(); });
+dbl($('rgift'),'景品の選択をリセット','もう一度押すと選んだ人を全部消します',()=>{ D.prizes.forEach(p=>p.winner=''); D.rv=-1; shufflePerm(); save(); renderGift(); });
 // ---- 中身発表
 let opening=false;
 async function renderOpen(){
   const R=$('rv'), A=$('all'); R.innerHTML=''; A.innerHTML=''; const n=D.n;
   if(D.rv>=n){ $('otitle').textContent='景品一覧'; R.style.display='none'; A.style.display='grid';
     const cols=n<=3?n:n<=4?2:n<=6?3:4, rows=Math.ceil(n/cols); A.style.gridTemplateColumns=`repeat(${cols},1fr)`; A.style.gridTemplateRows=`repeat(${rows},1fr)`;
-    for(let i=0;i<n;i++){ const p=D.prizes[i], it=document.createElement('div'); it.className='it'; it.innerHTML='<div class="im"></div><div class="n"></div><div class="w"></div>';
+    for(let i=0;i<n;i++){ const bx=D.perm.indexOf(i), p=D.prizes[bx], it=document.createElement('div'); it.className='it'; it.innerHTML='<div class="im"></div><div class="n"></div><div class="w"></div>';
       const u=await imgURL(i); if(u){ const im=document.createElement('img'); im.src=u; it.querySelector('.im').appendChild(im) }
-      it.querySelector('.n').textContent=`${i+1}番`; it.querySelector('.w').textContent=p.winner?`${p.winner} さん`:'（未選択）'; A.appendChild(it) }
+      it.querySelector('.n').textContent=`${bx+1}番の箱`; it.querySelector('.w').textContent=p.winner?`${p.winner} さん`:'（未選択）'; A.appendChild(it) }
     return; }
   $('otitle').textContent='景品の中身を発表！'; A.style.display='none'; R.style.display='flex';
-  const i=Math.max(0,D.rv), p=D.prizes[i];
-  const rh=document.createElement('div'); rh.className='rh'; rh.innerHTML='<b></b>　<span></span>'; rh.querySelector('b').textContent=`${i+1}番の景品`; rh.querySelector('span').textContent=p.winner?`${p.winner} さん`:'（まだ選ばれていません）'; R.appendChild(rh);
+  const k=Math.max(0,D.rv), i=n-1-k, bx=D.perm.indexOf(i), p=D.prizes[bx];
+  const rh=document.createElement('div'); rh.className='rh'; rh.innerHTML='<b></b>　<span></span>'; rh.querySelector('b').textContent=`${bx+1}番の箱`; rh.querySelector('span').textContent=p.winner?`${p.winner} さん`:'（まだ選ばれていません）'; R.appendChild(rh);
   const sb=document.createElement('div'); sb.className='stagebox'; R.appendChild(sb);
   const pn=document.createElement('div'); pn.className='pn'; R.appendChild(pn);
   const nx=document.createElement('div'); nx.className='nx'; R.appendChild(nx);
+  if(k===n-1&&!revealed){ const lt=document.createElement('div'); lt.className='last'; lt.textContent='最後は一番豪華な景品！'; R.insertBefore(lt,sb); }
   if(D.rv<0||!revealed){ sb.innerHTML='<div class="gift"><div class="bx"></div><div class="lid"></div><div class="rv"></div><div class="bow"></div></div>'; nx.textContent='スペースキーで中身を見る'; if(D.rv<0) D.rv=0; }
   else { var u=await imgURL(i); if(u){ const im=document.createElement('img'); im.src=u; sb.appendChild(im) } else { sb.innerHTML='<div class="noimg">画像が未登録です</div>' }
-    pn.textContent=''; nx.textContent=i+1<n?'スペースキーで次の景品へ':'スペースキーで景品一覧へ'; }
+    pn.textContent=''; nx.textContent=k+1<n?'スペースキーで次の景品へ':'スペースキーで景品一覧へ'; }
 }
 let revealed=false;
 async function openNext(){ if(opening) return; const n=D.n;
@@ -285,14 +290,16 @@ $('menu').onclick=()=>location.href='index.html';
 // ---- 景品の設定
 async function buildEd(){ $('pnum').value=D.n; const L=$('plist'); L.innerHTML='';
   for(let i=0;i<D.n;i++){ const p=D.prizes[i], r=document.createElement('div'); r.className='r';
-    r.innerHTML='<b></b><div class="th"></div><label class="up">画像を選ぶ<input type="file" accept="image/*" hidden></label><span class="st"></span>';
-    r.querySelector('b').textContent=(i+1)+'番';
+    r.innerHTML='<b></b><div class="th"></div><label class="up">画像を選ぶ<input type="file" accept="image/*" hidden></label><button class="up fr">「6ヶ月参加費無料」の画像</button><button class="up del">画像を消す</button><span class="st"></span>';
+    r.querySelector('b').innerHTML=`${i+1}番<small>${i===0?'一番豪華':i===D.n-1?'最初に発表':''}</small>`;
     const th=r.querySelector('.th'), st=r.querySelector('.st'); const u=await imgURL(i); if(u) th.style.backgroundImage=`url("${u}")`; st.textContent=u?'':'画像なし';
-    r.querySelector('input[type=file]').onchange=async ev=>{ const f=ev.target.files[0]; if(!f) return; await IDB.put(i,f); if(urls[i]&&urls[i].startsWith('blob:')) URL.revokeObjectURL(urls[i]); delete urls[i]; const nu=await imgURL(i); th.style.backgroundImage=`url("${nu}")`; st.textContent=''; };
+    r.querySelector('input[type=file]').onchange=async ev=>{ const f=ev.target.files[0]; if(!f) return; await IDB.put(i,f); dropURL(i); buildEd(); };
+    r.querySelector('.fr').onclick=async()=>{ const old=D.freeSlot; D.freeSlot=i; save(); await IDB.del(i).catch(()=>{}); dropURL(i); dropURL(old); buildEd(); };
+    r.querySelector('.del').onclick=async()=>{ await IDB.del(i).catch(()=>{}); if(D.freeSlot===i){ D.freeSlot=-1; save(); } dropURL(i); buildEd(); };
     L.appendChild(r) } }
 $('cfg').onclick=()=>{ buildEd(); $('ed').classList.add('show') };
 $('edclose').onclick=()=>{ $('ed').classList.remove('show'); render() };
-$('pnum').onchange=()=>{ D.n=Math.max(1,Math.min(12,+$('pnum').value||6)); fixPrizes(); save(); buildEd(); };
+$('pnum').onchange=()=>{ D.n=Math.max(1,Math.min(12,+$('pnum').value||6)); fixPrizes(); shufflePerm(); save(); buildEd(); };
 function scale(){const w=$('wrap');const s=Math.min(w.clientWidth/1600,w.clientHeight/900);$('stage').style.transform=`scale(${s})`}
 addEventListener('resize',scale); document.addEventListener('fullscreenchange',()=>setTimeout(scale,50)); scale();
 revealed=false; setView(D.view||'draw');
