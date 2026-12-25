@@ -254,7 +254,7 @@ async function renderOpen(){
     const cols=n<=3?n:n<=4?2:n<=6?3:4, rows=Math.ceil(n/cols); A.style.gridTemplateColumns=`repeat(${cols},1fr)`; A.style.gridTemplateRows=`repeat(${rows},1fr)`;
     for(let i=0;i<n;i++){ const p=D.prizes[i], it=document.createElement('div'); it.className='it'; it.innerHTML='<div class="im"></div><div class="n"></div><div class="w"></div>';
       const u=await imgURL(i); if(u){ const im=document.createElement('img'); im.src=u; it.querySelector('.im').appendChild(im) }
-      it.querySelector('.n').textContent=`${i+1}. ${p.name||'（景品名未設定）'}`; it.querySelector('.w').textContent=p.winner?`${p.winner} さん`:'（未選択）'; A.appendChild(it) }
+      it.querySelector('.n').textContent=u?`${i+1}番`:`${i+1}. ${p.name||'（景品名未設定）'}`; it.querySelector('.w').textContent=p.winner?`${p.winner} さん`:'（未選択）'; A.appendChild(it) }
     return; }
   $('otitle').textContent='景品の中身を発表！'; A.style.display='none'; R.style.display='flex';
   const i=Math.max(0,D.rv), p=D.prizes[i];
@@ -263,8 +263,8 @@ async function renderOpen(){
   const pn=document.createElement('div'); pn.className='pn'; R.appendChild(pn);
   const nx=document.createElement('div'); nx.className='nx'; R.appendChild(nx);
   if(D.rv<0||!revealed){ sb.innerHTML='<div class="gift"><div class="bx"></div><div class="lid"></div><div class="rv"></div><div class="bow"></div></div>'; nx.textContent='スペースキーで中身を見る'; if(D.rv<0) D.rv=0; }
-  else { const u=await imgURL(i); if(u){ const im=document.createElement('img'); im.src=u; sb.appendChild(im) } else { sb.innerHTML='<div class="noimg">画像が未登録です</div>' }
-    pn.textContent=p.name||'（景品名未設定）'; nx.textContent=i+1<n?'スペースキーで次の景品へ':'スペースキーで景品一覧へ'; }
+  else { var u=await imgURL(i); if(u){ const im=document.createElement('img'); im.src=u; sb.appendChild(im) } else { sb.innerHTML='<div class="noimg">画像が未登録です</div>' }
+    pn.textContent=u?'':(p.name||'（景品名未設定）'); nx.textContent=i+1<n?'スペースキーで次の景品へ':'スペースキーで景品一覧へ'; }
 }
 let revealed=false;
 async function openNext(){ if(opening) return; const n=D.n;
