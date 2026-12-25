@@ -90,10 +90,10 @@ html:fullscreen #bar:hover{opacity:1}
 #ed{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:30}
 #ed.show{display:flex}
 #ed .box{background:#2b2320;color:#fff;border-radius:12px;padding:18px;width:min(980px,96vw);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
-#ed .r{display:grid;grid-template-columns:40px 1fr 90px auto;gap:10px;align-items:center;background:#3a302c;border-radius:10px;padding:8px 10px}
+#ed .r{display:grid;grid-template-columns:56px 120px auto 1fr;gap:10px;align-items:center;background:#3a302c;border-radius:10px;padding:8px 10px}
 #ed .r b{font-size:20px;text-align:center}
 #ed input[type=text]{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid #5a4c46;background:#1f1a18;color:#fff}
-#ed .th{width:90px;height:60px;border-radius:6px;background:#1f1a18 center/contain no-repeat;border:1px solid #5a4c46}
+#ed .th{width:120px;height:80px;border-radius:6px;background:#1f1a18 center/contain no-repeat;border:1px solid #5a4c46}
 #ed label.up{background:#4a3f3a;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
 #ed .row{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
 #ed .row button{border:0;border-radius:8px;padding:8px 16px;font-weight:700;background:#4a3f3a;color:#fff}
@@ -137,7 +137,7 @@ html:fullscreen #bar:hover{opacity:1}
 </div>
 <div id="ed"><div class="box">
   <b style="font-size:20px">景品の設定</b>
-  <div class="hint">景品名と画像を登録します（画像はこのPCのブラウザだけに保存され、公開されません）。景品名と画像は「③ 中身発表」まで画面には出ません。</div>
+  <div class="hint">景品ごとに画像を登録します（景品名は画像の中に入れてください）。画像はこのPCのブラウザだけに保存され、「③ 中身発表」まで画面には出ません。6番は「6ヶ月参加費無料」の画像が最初から入っています（別の画像を選べば差し替え）。</div>
   <div class="row" style="justify-content:flex-start"><span>景品の数</span><input type="number" id="pnum" min="1" max="12" style="width:70px;font:inherit;padding:4px 6px"></div>
   <div id="plist"></div>
   <div class="row"><button id="edclose" class="main">閉じる</button></div>
@@ -254,7 +254,7 @@ async function renderOpen(){
     const cols=n<=3?n:n<=4?2:n<=6?3:4, rows=Math.ceil(n/cols); A.style.gridTemplateColumns=`repeat(${cols},1fr)`; A.style.gridTemplateRows=`repeat(${rows},1fr)`;
     for(let i=0;i<n;i++){ const p=D.prizes[i], it=document.createElement('div'); it.className='it'; it.innerHTML='<div class="im"></div><div class="n"></div><div class="w"></div>';
       const u=await imgURL(i); if(u){ const im=document.createElement('img'); im.src=u; it.querySelector('.im').appendChild(im) }
-      it.querySelector('.n').textContent=u?`${i+1}番`:`${i+1}. ${p.name||'（景品名未設定）'}`; it.querySelector('.w').textContent=p.winner?`${p.winner} さん`:'（未選択）'; A.appendChild(it) }
+      it.querySelector('.n').textContent=`${i+1}番`; it.querySelector('.w').textContent=p.winner?`${p.winner} さん`:'（未選択）'; A.appendChild(it) }
     return; }
   $('otitle').textContent='景品の中身を発表！'; A.style.display='none'; R.style.display='flex';
   const i=Math.max(0,D.rv), p=D.prizes[i];
@@ -264,7 +264,7 @@ async function renderOpen(){
   const nx=document.createElement('div'); nx.className='nx'; R.appendChild(nx);
   if(D.rv<0||!revealed){ sb.innerHTML='<div class="gift"><div class="bx"></div><div class="lid"></div><div class="rv"></div><div class="bow"></div></div>'; nx.textContent='スペースキーで中身を見る'; if(D.rv<0) D.rv=0; }
   else { var u=await imgURL(i); if(u){ const im=document.createElement('img'); im.src=u; sb.appendChild(im) } else { sb.innerHTML='<div class="noimg">画像が未登録です</div>' }
-    pn.textContent=u?'':(p.name||'（景品名未設定）'); nx.textContent=i+1<n?'スペースキーで次の景品へ':'スペースキーで景品一覧へ'; }
+    pn.textContent=''; nx.textContent=i+1<n?'スペースキーで次の景品へ':'スペースキーで景品一覧へ'; }
 }
 let revealed=false;
 async function openNext(){ if(opening) return; const n=D.n;
@@ -285,10 +285,10 @@ $('menu').onclick=()=>location.href='index.html';
 // ---- 景品の設定
 async function buildEd(){ $('pnum').value=D.n; const L=$('plist'); L.innerHTML='';
   for(let i=0;i<D.n;i++){ const p=D.prizes[i], r=document.createElement('div'); r.className='r';
-    r.innerHTML='<b></b><input type="text" placeholder="景品名"><div class="th"></div><label class="up">画像を選ぶ<input type="file" accept="image/*" hidden></label>';
-    r.querySelector('b').textContent=i+1; const inp=r.querySelector('input[type=text]'); inp.value=p.name; inp.oninput=()=>{ p.name=inp.value; save() };
-    const th=r.querySelector('.th'); const u=await imgURL(i); if(u) th.style.backgroundImage=`url("${u}")`;
-    r.querySelector('input[type=file]').onchange=async ev=>{ const f=ev.target.files[0]; if(!f) return; await IDB.put(i,f); if(urls[i]&&urls[i].startsWith('blob:')) URL.revokeObjectURL(urls[i]); delete urls[i]; const nu=await imgURL(i); th.style.backgroundImage=`url("${nu}")`; };
+    r.innerHTML='<b></b><div class="th"></div><label class="up">画像を選ぶ<input type="file" accept="image/*" hidden></label><span class="st"></span>';
+    r.querySelector('b').textContent=(i+1)+'番';
+    const th=r.querySelector('.th'), st=r.querySelector('.st'); const u=await imgURL(i); if(u) th.style.backgroundImage=`url("${u}")`; st.textContent=u?'':'画像なし';
+    r.querySelector('input[type=file]').onchange=async ev=>{ const f=ev.target.files[0]; if(!f) return; await IDB.put(i,f); if(urls[i]&&urls[i].startsWith('blob:')) URL.revokeObjectURL(urls[i]); delete urls[i]; const nu=await imgURL(i); th.style.backgroundImage=`url("${nu}")`; st.textContent=''; };
     L.appendChild(r) } }
 $('cfg').onclick=()=>{ buildEd(); $('ed').classList.add('show') };
 $('edclose').onclick=()=>{ $('ed').classList.remove('show'); render() };
