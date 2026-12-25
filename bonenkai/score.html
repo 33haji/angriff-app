@@ -64,6 +64,13 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:#c9b8ad;f
 #table{position:absolute;left:120px;right:120px;top:210px;display:none;background:#fff7ef;color:#2b2320;border:6px solid #2b2320;border-radius:22px;overflow:hidden}
 #show.tbl #table{display:block;animation:rise .6s}
 #show.tbl #podium{display:none}
+#prize{position:absolute;left:0;right:0;top:170px;display:none;flex-direction:column;align-items:center;gap:18px}
+#show.prz #podium{display:none}#show.prz #prize{display:flex;animation:rise .6s cubic-bezier(.2,1.4,.4,1)}
+#prize .lead{font-size:46px;font-weight:900;text-shadow:0 3px 0 #2b2320}#prize .lead b{color:#ffe24a}
+#prize img{max-width:1100px;max-height:560px;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.5);border:6px solid #fff}
+.prz{display:flex;gap:12px;align-items:center}
+#przth{width:240px;height:135px;border-radius:10px;background:#2b2320 center/contain no-repeat;border:2px dashed #6b5a53;display:flex;align-items:center;justify-content:center;color:#a8988f;font-size:13px}
+.prz .up,.prz button{border:0;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:700;background:#4a3f3a;color:#fff;cursor:pointer}
 #table table{width:100%;border-collapse:collapse;font-size:34px;font-weight:800}
 #table th,#table td{padding:14px 18px;text-align:center;border-bottom:3px solid #e6d8cc}
 #table th{background:#2b2320;color:#fff;font-size:28px}
@@ -104,6 +111,8 @@ html:fullscreen #bar:hover{opacity:1}
   <div class="sec"><h2>イントロクイズ<small>早く全員が答えたチームから順位をつける（2回戦）</small></h2><div class="grid" id="intro"></div></div>
   <div class="sec"><h2>ファイブボンバー<small>各チーム3問。ファイブボンバー画面で選んだチームのセットに、正解にしたパネルの数が自動で入る（＋−で手直しも可）</small></h2><div class="grid" id="bomber"></div></div>
   <div class="sec" id="tot"><h2>合計 <label class="chk" style="display:inline-flex;margin-left:12px"><input type="checkbox" id="hidetot" checked>合計をぼかす（画面に映しているとき用）</label></h2><div class="grid" id="sums"></div></div>
+  <div class="sec"><h2>優勝チームの賞品<small>画像を登録すると、結果発表で優勝チームのあとに映します（このPCにだけ保存）</small></h2>
+    <div class="prz"><div id="przth"></div><label class="up">画像を選ぶ<input type="file" id="przfile" accept="image/*" hidden></label><button id="przdel">画像を消す</button></div></div>
   <div class="sec"><h2>配点</h2><div class="cfg">
     <span>イントロ：1位 <input type="number" id="c_i1">pt　2位 <input type="number" id="c_i2">pt　3位 <input type="number" id="c_i3">pt</span>
     <span>ファイブボンバー：1正解 <input type="number" id="c_b">pt　全問正解ボーナス <input type="number" id="c_bp">pt（1問ごと）</span>
@@ -121,6 +130,7 @@ html:fullscreen #bar:hover{opacity:1}
       <div class="pod p3"><div class="cr"></div><div class="nm"></div><div class="sc"></div><div class="blk">3</div></div>
     </div>
     <div id="table"></div>
+    <div id="prize"><div class="lead"><b></b> のみなさんに</div><img alt=""></div>
     <canvas id="fx" width="1600" height="900"></canvas><div id="flash"></div>
   </div></div>
   <div id="bar"><button class="main" id="snext">3位を発表（Space）</button><span class="sp"></span><button id="sback">入力に戻る</button><button id="mute">音：ON</button><button id="fs">全画面</button></div>
@@ -225,12 +235,21 @@ const FX=(()=>{ const cv=document.getElementById('fx'),g=cv.getContext('2d'); le
     at(el){const sr=document.getElementById('stage').getBoundingClientRect(),r=el.getBoundingClientRect(),k=1600/sr.width;return[(r.left+r.width/2-sr.left)*k,(r.top+r.height/2-sr.top)*k]} }; })();
 
 let step=0, timer=null, order=[];
+// 優勝チームの賞品画像（IndexedDB）
+const PDB=new Promise((res,rej)=>{const r=indexedDB.open('angriff-team-prize',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const pdo=(m,f)=>PDB.then(db=>new Promise((res,rej)=>{const q=f(db.transaction('img',m).objectStore('img'));q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
+let przURL='';
+async function loadPrz(){ if(przURL) URL.revokeObjectURL(przURL); const b=await pdo('readonly',s=>s.get('prize')).catch(()=>null); przURL=b?URL.createObjectURL(b):'';
+  const th=$('przth'); th.style.backgroundImage=przURL?`url("${przURL}")`:''; th.textContent=przURL?'':'未登録'; $('przdel').style.display=przURL?'':'none'; }
+$('przfile').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; await pdo('readwrite',s=>s.put(f,'prize')); e.target.value=''; loadPrz(); };
+$('przdel').onclick=async()=>{ await pdo('readwrite',s=>s.delete('prize')); loadPrz(); };
+loadPrz();
 function ranks(){ const a=[0,1,2].map(t=>({t,...score(t),name:S.teams[t]})).sort((x,y)=>y.total-x.total);
   a.forEach((x,i)=>x.rank=i&&x.total===a[i-1].total?a[i-1].rank:i+1); return a; }
 function countUp(e,to,ms){const t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/ms);e.textContent=Math.round(to*k)+' pt';if(k<1)requestAnimationFrame(f)})(t0)}
-function openShow(){ order=ranks(); step=0; $('show').classList.add('on'); $('show').classList.remove('tbl'); document.querySelectorAll('.pod').forEach(p=>p.classList.remove('on')); $('stitle').innerHTML='チーム対抗戦<small>結果発表</small>'; label(); scale(); }
+function openShow(){ order=ranks(); step=0; $('show').classList.add('on'); $('show').classList.remove('tbl','prz'); document.querySelectorAll('.pod').forEach(p=>p.classList.remove('on')); $('stitle').innerHTML='チーム対抗戦<small>結果発表</small>'; label(); scale(); }
 const SLOT=['.p1','.p2','.p3'];
-function label(){ $('snext').textContent=step===0?'3位を発表（Space）':step===1?'2位を発表（Space）':step===2?'優勝チームを発表（Space）':step===3?'得点の内訳を見る（Space）':'入力に戻る'; }
+function label(){ $('snext').textContent=step===0?'3位を発表（Space）':step===1?'2位を発表（Space）':step===2?'優勝チームを発表（Space）':step===3?(przURL?'優勝チームの賞品を見る（Space）':'得点の内訳を見る（Space）'):step===4?'得点の内訳を見る（Space）':'入力に戻る'; }
 function reveal(pos){ // pos: 0=1位,1=2位,2=3位（並び順）
   const x=order[pos], p=document.querySelector(SLOT[pos]);
   p.querySelector('.nm').textContent=x.name; p.querySelector('.blk').textContent=x.rank; p.querySelector('.cr').textContent=x.rank===1?'👑':'';
@@ -245,8 +264,11 @@ function table(){ const W=order[0].total;
 function next(){ if(timer) return;
   if(step<3){ const pos=2-step, d=pos===0?2.6:1.6; SFX.drumroll(d); $('snext').textContent='ドラムロール…';
     timer=setTimeout(()=>{timer=null; reveal(pos); step++; label()}, d*1000); }
-  else if(step===3){ table(); step++; label(); }
+  else if(step===3&&przURL){ showPrize(); step++; label(); }
+  else if(step===3||step===4){ $('show').classList.remove('prz'); table(); step=5; label(); }
   else back(); }
+function showPrize(){ const w=order.filter(x=>x.rank===1).map(x=>x.name).join('・'); $('prize').querySelector('b').textContent=w; $('prize').querySelector('img').src=przURL;
+  $('show').classList.add('prz'); $('stitle').innerHTML='優勝チームの賞品'; SFX.crash(); SFX.fanfare(true); FX.flash(); const [x,y]=FX.at($('prize')); FX.burst(x,y,120); }
 function back(){ clearTimeout(timer); timer=null; $('show').classList.remove('on'); build(); }
 $('go').onclick=openShow; $('snext').onclick=next; $('sback').onclick=back;
 $('mute').textContent=SFX.muted?'音：OFF':'音：ON'; $('mute').onclick=()=>{$('mute').textContent=SFX.toggle()?'音：OFF':'音：ON'};

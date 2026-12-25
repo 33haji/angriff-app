@@ -173,6 +173,10 @@ h1{margin:0;font-size:64px;font-weight:900}
 @keyframes win{to{transform:scale(1.08);text-shadow:0 0 30px #ffd21f,0 3px 0 #2b2320}}
 #flist{display:none;grid-template-columns:1fr 1fr;grid-auto-flow:column;gap:8px 30px;margin-top:20px}
 #final.list #podium{display:none}#final.list #flist{display:grid}
+#fprize{display:none;flex-direction:column;align-items:center;gap:18px;margin-top:10px}
+#final.prize #podium{display:none}#final.prize #fprize{display:flex;animation:rise .6s cubic-bezier(.2,1.4,.4,1)}
+#fprize .lead{font-size:46px;font-weight:900;color:#fff;text-shadow:0 3px 0 #2b2320}#fprize .lead b{color:#ffe24a}
+#fprize img{max-width:1100px;max-height:560px;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.5);border:6px solid #fff}
 #flist .row{position:static;width:auto;height:66px;font-size:30px;animation:fr .4s both}
 #flist .row.r1{background:linear-gradient(90deg,#ffe067,#fff3c4)}#flist .row.r2{background:linear-gradient(90deg,#e3e7ec,#fff)}#flist .row.r3{background:linear-gradient(90deg,#f0c9a0,#fff)}
 #flist .row.r1 .nm::before{content:"👑 "}
@@ -259,6 +263,7 @@ html:fullscreen #bar:hover{opacity:1}
       <div class="pod p3"><div class="nm"></div><div class="sc"></div><div class="blk">3</div></div>
     </div>
     <div id="flist"></div>
+    <div id="fprize"><div class="lead"><b></b> さんに</div><img alt=""></div>
   </div>
 </div></div>
 <div id="bar">
@@ -268,6 +273,7 @@ html:fullscreen #bar:hover{opacity:1}
   <button id="edit">問題を編集</button>
   <button id="reset">最初からやり直す</button>
   <button id="test" title="ダミー10人が自動で回答します（事前検証用）">テスト：OFF</button>
+  <button id="prizebtn" title="1位の人への賞品の画像。結果発表で1位のあとに映します">1位の賞品画像</button><input type="file" id="prizefile" accept="image/*" hidden>
   <button id="mute">音：ON</button>
   <button id="fs">全画面</button>
   <button id="menu">メニューへ</button>
@@ -410,6 +416,11 @@ const FX=(()=>{ const cv=document.getElementById('fx'),g=cv.getContext('2d'); le
 const idb=new Promise((res,rej)=>{const r=indexedDB.open('angriff-quiz-images',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const idbDo=(mode,fn)=>idb.then(db=>new Promise((res,rej)=>{const rq=fn(db.transaction('img',mode).objectStore('img'));rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error)}));
 const urlCache={};
+let prizeURL='';
+async function loadPrize(){ try{ prizeURL=await imgURL('prize') }catch(e){ prizeURL='' } $('prizebtn').textContent=prizeURL?'1位の賞品画像 ✓':'1位の賞品画像'; }
+setTimeout(()=>{ $('prizebtn').onclick=()=>{ $('prizefile').click() };
+  $('prizefile').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const b=await shrink(f); await idbDo('readwrite',s=>s.put(b,'prize')); if(urlCache.prize){URL.revokeObjectURL(urlCache.prize);delete urlCache.prize} await loadPrize(); e.target.value=''; render(); };
+  loadPrize().then(()=>render()); },0);
 async function imgURL(name){ if(/^(https?:|data:|\.|\/)/.test(name)) return name;
   if(!urlCache[name]){const b=await idbDo('readonly',s=>s.get(name)); if(!b) return ''; urlCache[name]=URL.createObjectURL(b)} return urlCache[name]; }
 function shrink(file){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,2400/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.9)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
@@ -471,7 +482,7 @@ async function next(){
   else if(ph==='reveal'){ if(questions[state.qIndex]&&questions[state.qIndex].practice){ if(state.qIndex+1<questions.length) await goQ(state.qIndex+1); else await Store.update('state',{phase:'final',finalStep:0}); } else await Store.update('state',{phase:'fastest'}); }
   else if(ph==='fastest') await Store.update('state',{phase:'ranking'});
   else if(ph==='ranking'){ if(state.qIndex+1<questions.length) await goQ(state.qIndex+1); else await Store.update('state',{phase:'final',finalStep:0}); }
-  else if(ph==='final'){ if(finalTimer) return; if((state.finalStep||0)<4) await Store.update('state',{finalStep:(state.finalStep||0)+1}); else location.href='../index.html'; }
+  else if(ph==='final'){ if(finalTimer) return; const fs=state.finalStep||0; if(fs<5){ let nx=fs+1; if(nx===4&&!prizeURL) nx=5; await Store.update('state',{finalStep:nx}); } else location.href='../index.html'; }
 }
 // 縦書き：フォントに頼らず1文字ずつ積む（環境によって縦書きが崩れるのを避ける）
 function vtext(el,text,max,min){
@@ -612,19 +623,21 @@ function render(){
       if(drum) SFX.drumroll(real===3?2.4:1.6);
       finalTimer=setTimeout(()=>{finalTimer=null;finalShown=real;
         if(real<=3){SFX.crash();SFX.fanfare(real===3);FX.flash();const el=document.querySelector(['','.p3','.p2','.p1'][real]);render();if(el){const [x,y]=FX.at(el);FX.burst(x,y-80,real===3?120:80)} if(real===3)FX.rain(3500)}
+        else if(real===4){SFX.crash();SFX.fanfare(true);FX.flash();render();const [x,y]=FX.at($('fprize'));FX.burst(x,y,120)}
         else{SFX.whoosh();SFX.ding();render()} }, drum?(real===3?2400:1600):50); }
     const st=finalShown;
-    $('final').classList.toggle('list',st>=4); $('fintitle').textContent=st>=4?'最終順位':'結果発表';
+    $('final').classList.toggle('list',st>=5); $('final').classList.toggle('prize',st===4); $('fintitle').textContent=st>=5?'最終順位':st===4?'1位の賞品':'結果発表';
+    if(st===4){ const w=arr[0]; $('fprize').querySelector('b').textContent=w?w.name:''; $('fprize').querySelector('img').src=prizeURL||''; }
     [['.p3',2,1],['.p2',1,2],['.p1',0,3]].forEach(([sel,idx,need])=>{const el=document.querySelector(sel),p=arr[idx];
       el.querySelector('.nm').textContent=p?p.name:'—'; el.querySelector('.sc').textContent=p?`${p.score}pt`:'';
       el.classList.toggle('on',st>=need)});
     const FL=$('flist');
-    if(st>=4&&FL.dataset.k!==String(arr.length)){FL.dataset.k=String(arr.length);FL.innerHTML='';const n3=Math.min(arr.length,18);FL.style.gridTemplateRows=`repeat(${Math.max(1,Math.ceil(n3/2))},auto)`;
+    if(st>=5&&FL.dataset.k!==String(arr.length)){FL.dataset.k=String(arr.length);FL.innerHTML='';const n3=Math.min(arr.length,18);FL.style.gridTemplateRows=`repeat(${Math.max(1,Math.ceil(n3/2))},auto)`;
       arr.slice(0,18).forEach((p,i)=>{const d=document.createElement('div');d.className='row'+(p.rank<=3?' r'+p.rank:'');d.style.animationDelay=(i*0.07)+'s';
         d.innerHTML='<span class="r"></span><span class="nm"></span><span class="tm"></span><span class="s"></span><span class="t"></span>';
         d.children[0].textContent=p.rank+'位';d.children[1].textContent=p.name;d.children[2].textContent=teams[p.team-1]||'';d.children[3].textContent=p.score+'pt';d.children[4].textContent='';FL.appendChild(d)});}
-    if(st<4) FL.dataset.k='';
-    $('next').textContent=real<3?`${3-real}位を発表（Space）`:real<4?'全員の最終順位を見る（Space）':'メニューに戻る';
+    if(st<5) FL.dataset.k='';
+    $('next').textContent=real<3?`${3-real}位を発表（Space）`:real===3&&prizeURL?'1位の賞品を見る（Space）':real<5?'全員の最終順位を見る（Space）':'メニューに戻る';
   }
 }
 let lastBonusShown=null, lastSec=null, lastTick=null, finalShown=-1, finalTimer=null;
