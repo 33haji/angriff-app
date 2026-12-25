@@ -153,7 +153,7 @@ fixPrizes();
 // 景品の番号＝豪華さの順（1番が一番豪華）。ビンゴ中に選ぶ箱の番号とはランダムに対応させる（D.perm[箱]=景品の番号）。
 // 中身発表は控えめな景品（大きい番号）から順に。
 const FREE_IMG='bingo/prize-free6.jpg?v=2';  // 「6ヶ月参加費無料」の同梱画像。D.freeSlot の番号に入る
-if(D.freeSlot===undefined) D.freeSlot=5;
+if(D.freeSlotV!==2){ D.freeSlot=2; D.freeSlotV=2; }  // 「6ヶ月参加費無料」は3番目に豪華（12/26 Hajimeさん）
 function shufflePerm(){ const a=[...Array(D.n).keys()]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } D.perm=a; }
 if(!Array.isArray(D.perm)||D.perm.length!==D.n||[...D.perm].sort((x,y)=>x-y).some((v,i)=>v!==i)) shufflePerm();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
